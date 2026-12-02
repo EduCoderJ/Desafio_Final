@@ -1,0 +1,95 @@
+{
+  "name": "EduQuest CBL - Consolidador de Progresso e Alertas",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "eduquest-progresso",
+        "options": {}
+      },
+      "name": "Webhook Backend EduQuest",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.body.tentativa.acertou}}",
+              "value2": false
+            }
+          ]
+        }
+      },
+      "name": "Aluno Errou Desafio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "relatorio_professor",
+              "value": "=Alerta de Dificuldade: {{$json.body.aluno.nome}} errou o tópico '{{$json.body.tentativa.topicoTitulo}}' ({{$json.body.tentativa.disciplina}}). Dica IA enviada."
+            }
+          ]
+        }
+      },
+      "name": "Gerar Resumo Professor",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [740, 200]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "notificacao_pais",
+              "value": "=Progresso: {{$json.body.aluno.nome}} concluiu um desafio e agora tem {{$json.body.aluno.xpTotal}} XP!"
+            }
+          ]
+        }
+      },
+      "name": "Gerar Incentivo Pais",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [740, 400]
+    }
+  ],
+  "connections": {
+    "Webhook Backend EduQuest": {
+      "main": [
+        [
+          {
+            "node": "Aluno Errou Desafio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aluno Errou Desafio?": {
+      "main": [
+        [
+          {
+            "node": "Gerar Resumo Professor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gerar Incentivo Pais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

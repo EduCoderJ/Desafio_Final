@@ -1,0 +1,76 @@
+Guia de instalação:
+
+A) Serviço Python (uvicorn)
+Abra o terminal na pasta do serviço Python (ex.: ia-python ou backend-python):
+
+Bash
+cd ia-python
+Crie e ative o ambiente virtual (se ainda não tiver um .venv limpo):
+
+Windows (PowerShell ou terminal do VScode):
+
+PowerShell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+Linux / macOS / WSL:
+
+Bash
+python3 -m venv .venv
+source .venv/bin/activate
+Instale as dependências do requirements.txt:
+
+Bash
+pip install --upgrade pip
+pip install -r requirements.txt
+(Se não houver requirements.txt ainda, instale o base com pip install fastapi uvicorn python-dotenv e gere o arquivo com pip freeze > requirements.txt.)
+
+Configure o .env com a chave da IA (sem colocar chave no front-end) e rode o uvicorn:
+
+No PC (localhost):
+
+Bash
+uvicorn main:app --reload --port 8000
+(Ajuste main:app caso o arquivo/instância tenha outro nome, como app:app.)
+
+Para acessar pelo celular (mesma rede Wi-Fi):
+
+Bash
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+B) Front-end / Aplicação Web (npm run dev)
+Em outro terminal, vá até a pasta do front-end/projeto Node:
+
+Bash
+cd frontend
+(Ou na raiz do projeto, caso o package.json fique lá.)
+
+Instale as dependências:
+
+Bash
+npm install
+Rode em modo desenvolvimento:
+
+No PC:
+
+Bash
+npm run dev
+Para acessar pelo celular (mesma rede Wi-Fi):
+
+Bash
+npm run dev -- --host 0.0.0.0
+
+C) Como abrir no celular (Android / iPhone)
+Descubra o IP local (IPV4) do computador na rede Wi-Fi:
+
+Windows: ipconfig → procure Endereço IPv4 (ex.: 192.168.1.15).
+
+Linux / WSL: ip addr ou hostname -I.
+
+Garanta que o celular e o PC estão no mesmo Wi-Fi e que o firewall do PC não está bloqueando as portas (ex.: 5173 / 3000 do front e 8000 do uvicorn).
+
+No navegador do celular, acesse:
+
+Front-end: http://SEU_IP_LOCAL:5173 (ou a porta que o npm run dev mostrar no terminal)
+
+API Python: http://SEU_IP_LOCAL:8000/docs (ótimo pra testar se o backend responde antes da demo).
+
+Dica rápida de formato mobile: abra o DevTools no navegador do PC (F12 → ícone de celular/responsivo, testando larguras como 390x844) para conferir se botões, cards de questão e modais não estouram horizontalmente na tela do celular.

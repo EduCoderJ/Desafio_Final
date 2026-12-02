@@ -1,0 +1,50 @@
+{
+  "anosIniciais": {
+    "label": "Anos iniciais",
+    "anos": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "disciplinas": [
+      "Língua Portuguesa",
+      "Matemática",
+      "Ciências",
+      "História",
+      "Geografia",
+      "Arte",
+      "Educação Física",
+      "Ensino Religioso"
+    ]
+  },
+  "anosFinais": {
+    "label": "Anos finais",
+    "anos": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "disciplinas": [
+      "Língua Portuguesa",
+      "Matemática",
+      "Ciências",
+      "História",
+      "Geografia",
+      "Arte",
+      "Educação Física",
+      "Ensino Religioso",
+      "Língua Inglesa"
+    ]
+  },
+  "complementares": [
+    "Projetos de Vida"
+  ],
+  "observacoes": [
+    "Ensino Religioso deve respeitar as regras de oferta e matrícula aplicáveis à rede de ensino.",
+    "Projetos de Vida é apresentado como percurso complementar/interdisciplinar, não como componente obrigatório independente da BNCC no Ensino Fundamental.",
+    "A oferta de Língua Inglesa nos anos iniciais pode variar por rede; neste catálogo ela aparece como conteúdo complementar quando não fizer parte da matriz local."
+  ]
+}

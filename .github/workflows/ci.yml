@@ -1,0 +1,71 @@
+name: Validar GIEducation
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  node-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependências Node
+        run: npm install --prefix backend-node
+      - name: Verificar TypeScript
+        run: npm run typecheck --prefix backend-node
+      - name: Compilar backend
+        run: npm run build --prefix backend-node
+
+  python-ai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ia-python/requirements.txt
+      - name: Instalar dependências Python
+        run: pip install -r ia-python/requirements.txt
+      - name: Validar sintaxe e inicialização FastAPI
+        working-directory: ia-python
+        run: |
+          python -m py_compile main.py
+          python -c "from main import app; assert app.title.startswith('GIEducation')"
+
+  content-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validar sintaxe JavaScript do frontend
+        run: |
+          for file in frontend/js/*.js; do node --check "$file"; done
+      - name: Validar JSON e distribuição das atividades
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          items = json.load(open('data/atividades.json', encoding='utf-8'))
+          experiences = json.load(open('data/experiencias.json', encoding='utf-8'))
+          curriculum = json.load(open('data/catalogo-curricular.json', encoding='utf-8'))
+          assert len(experiences) == 20, len(experiences)
+          assert len(items) == 20, len(items)
+          counts = Counter((item['ano'], item['materia']) for item in items)
+          expected = {(2, 'Matemática'), (2, 'Geografia'), (5, 'Matemática'), (5, 'Geografia')}
+          assert set(counts) == expected, counts
+          assert all(count == 5 for count in counts.values()), counts
+          assert curriculum['anosIniciais']['anos'] == [1,2,3,4,5]
+          assert curriculum['anosFinais']['anos'] == [6,7,8,9]
+          print('JSON válido: 20 questões, 20 experiências e catálogo curricular.')
+          PY

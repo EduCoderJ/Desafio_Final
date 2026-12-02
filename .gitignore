@@ -1,0 +1,30 @@
+# Segredos e ambiente local
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+backend-node/node_modules/
+backend-node/dist/
+npm-debug.log*
+
+# Python
+.venv/
+venv/
+ia-python/.venv/
+ia-python/__pycache__/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# IDE / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dados de execução
+database/prototype-state.json
+database/prototype-state.json.tmp
+n8n_data/

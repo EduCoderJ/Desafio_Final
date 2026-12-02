@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#07142c" />
+  <title>Estúdio & APIs | GIEducation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="apis">
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="aluno.html"><span class="brand-symbol">G</span><span>GIEducation</span><span class="brand-badge">APRENDIZAGEM</span></a>
+      <nav class="top-nav" aria-label="Navegação principal">
+        <a class="nav-link" href="aluno.html">Minha área</a>
+        <a class="nav-link" href="atividades.html">Atividades</a>
+        <a class="nav-link active" href="estudios-apis.html">Estúdio & APIs</a>
+      </nav>
+      <div class="top-actions"><span id="topXp" class="xp-pill">Integrações</span><button id="btnTheme" class="theme-btn" type="button">☀️ Tema claro</button><button id="btnSair" class="text-button" type="button">Sair</button></div>
+    </header>
+
+    <main class="page-content">
+      <section class="page-intro">
+        <div><span class="eyebrow">CAMADA TÉCNICA DO PROTÓTIPO</span><h1>Estúdio & APIs</h1><p>Visão das integrações que alimentam a experiência de aprendizagem. As chaves ficam no servidor, nunca no navegador.</p></div>
+      </section>
+
+      <section class="panel-card">
+        <div class="section-heading"><div><span class="eyebrow">STATUS LOCAL</span><h2>Serviços e conexões</h2></div><span class="soft-pill">Ambiente de demonstração</span></div>
+        <p id="apiStatus" class="panel-description">Consultando o backend Node...</p>
+        <div class="api-status-grid">
+          <article class="api-status-item"><strong>Backend Node</strong><small>Login, estado, atividades, XP e encaminhamento de integrações.</small></article>
+          <article class="api-status-item"><strong>IA Python</strong><small id="apiAiStatus">FastAPI recebe dicas e diagnósticos, usando Gemini quando configurado.</small></article>
+          <article class="api-status-item"><strong>Automação N8N</strong><small id="apiN8nStatus">Webhook opcional para registrar eventos de atividade.</small></article>
+        </div>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel-card">
+          <span class="eyebrow">CONTEÚDO CURRICULAR</span><h2>BNCC</h2>
+          <p class="panel-description">As 20 atividades ficam no JSON local para não depender da disponibilidade de terceiros durante a apresentação. A API é consultada para buscar detalhes de habilidades.</p>
+          <div class="api-list">
+            <div class="api-row"><code>GET /api/bncc/habilidades</code><span>Consulta por ano e componente curricular.</span></div>
+            <div class="api-row"><code>GET /api/bncc/habilidade/:codigo</code><span>Consulta uma habilidade específica, por exemplo EF05MA07.</span></div>
+          </div>
+          <a class="subtle-link" href="https://bncc.dev/api/" target="_blank" rel="noreferrer">Documentação BNCC ↗</a>
+        </article>
+        <article class="panel-card">
+          <span class="eyebrow">TUTOR PEDAGÓGICO</span><h2>Gemini via FastAPI</h2>
+          <p class="panel-description">O front-end chama o Node. O Node encaminha para o serviço Python, que consulta o Gemini com contexto limitado e sem nome ou e-mail do estudante.</p>
+          <div class="api-list">
+            <div class="api-row"><code>POST /ia/dica</code><span>Devolve pista curta sem revelar a resposta correta.</span></div>
+            <div class="api-row"><code>POST /ia/diagnostico</code><span>Resume tentativas e aponta tópicos que podem merecer revisão.</span></div>
+            <div class="api-row"><code>GET /health</code><span>Mostra se o serviço está ativo e se a chave Gemini foi configurada.</span></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel-card">
+        <span class="eyebrow">AUTOMAÇÃO DE EVENTOS</span><h2>N8N</h2>
+        <p class="panel-description">Quando uma tentativa é registrada, o backend envia um evento anônimo para o webhook: código da atividade, matéria, ano, acerto/erro e XP. O nome e o e-mail não são enviados.</p>
+        <div class="api-list">
+          <div class="api-row"><code>POST /webhook/gieducation-eventos</code><span>Workflow pronto para importar em <span class="code-inline">n8n/workflow_gieducation.json</span>.</span></div>
+          <div class="api-row"><code>N8N_WEBHOOK_URL</code><span>Configure a URL de produção do webhook no arquivo .env após ativar o workflow.</span></div>
+          <div class="api-row"><code>N8N_WEBHOOK_TOKEN</code><span>Token opcional enviado no header x-gieducation-token; habilite Header Auth no node Webhook.</span></div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer"><span>GIEducation</span><span>Integrações com responsabilidade.</span></footer>
+  </div>
+  <script src="js/shared.js" defer></script>
+</body>
+</html>

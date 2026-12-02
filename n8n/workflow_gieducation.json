@@ -1,0 +1,108 @@
+{
+  "name": "GIEducation - Registrar atividade e orientar continuidade",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gieducation-eventos",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6fd1a9d2-2c62-4d77-9a1a-001",
+      "name": "Webhook GIEducation",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "gieducation-eventos"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst payload = input.body ?? input;\nconst attempt = payload.attempt ?? {};\nconst student = payload.student ?? {};\n\n// Lista permitida: não propaga nome, e-mail ou qualquer identificador pessoal.\nreturn [{ json: {\n  evento: String(payload.evento ?? 'atividade_respondida'),\n  eventId: String(payload.eventId ?? ''),\n  atividadeId: String(attempt.atividadeId ?? '').slice(0, 40),\n  tituloAtividade: String(attempt.tituloAtividade ?? 'Atividade').slice(0, 140),\n  topicoTitulo: String(attempt.topicoTitulo ?? attempt.tituloAtividade ?? 'Geral').slice(0, 140),\n  materia: String(attempt.materia ?? '').slice(0, 40),\n  ano: Number(attempt.ano ?? 0),\n  acertou: Boolean(attempt.acertou),\n  xpGanho: Number(attempt.xpGanho ?? 0),\n  timestamp: String(attempt.timestamp ?? new Date().toISOString()),\n  serie: String(student.serie ?? '').slice(0, 30),\n  nivel: Number(student.nivel ?? 1),\n  xpTotal: Number(student.xpTotal ?? 0),\n  recentAttempts: Array.isArray(payload.recentAttempts) ? payload.recentAttempts.slice(0, 10) : []\n} }];"
+      },
+      "id": "6fd1a9d2-2c62-4d77-9a1a-002",
+      "name": "Sanitizar evento (sem dados pessoais)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "6fd1a9d2-2c62-4d77-9a1a-003",
+              "leftValue": "={{ $json.acertou }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6fd1a9d2-2c62-4d77-9a1a-004",
+      "name": "Resposta correta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [730, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const event = $input.first().json;\nreturn [{ json: { ...event, automation: 'conquista', status: 'registrado', mensagem: `Conquista registrada: ${event.tituloAtividade}. +${event.xpGanho} XP nesta tentativa.`, proximoPasso: 'Manter a prática em ritmo confortável.' } }];"
+      },
+      "id": "6fd1a9d2-2c62-4d77-9a1a-005",
+      "name": "Preparar reconhecimento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 180]
+    },
+    {
+      "parameters": {
+        "jsCode": "const event = $input.first().json;\nreturn [{ json: { ...event, automation: 'retomada', status: 'revisao_sugerida', mensagem: `Ponto para retomar: ${event.tituloAtividade}.`, proximoPasso: 'Oferecer uma pista, revisar o conceito e permitir nova tentativa.' } }];"
+      },
+      "id": "6fd1a9d2-2c62-4d77-9a1a-006",
+      "name": "Preparar orientação de retomada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 420]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "6fd1a9d2-2c62-4d77-9a1a-007",
+      "name": "Responder ao GIEducation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1240, 300]
+    }
+  ],
+  "connections": {
+    "Webhook GIEducation": {
+      "main": [[{ "node": "Sanitizar evento (sem dados pessoais)", "type": "main", "index": 0 }]]
+    },
+    "Sanitizar evento (sem dados pessoais)": {
+      "main": [[{ "node": "Resposta correta?", "type": "main", "index": 0 }]]
+    },
+    "Resposta correta?": {
+      "main": [
+        [{ "node": "Preparar reconhecimento", "type": "main", "index": 0 }],
+        [{ "node": "Preparar orientação de retomada", "type": "main", "index": 0 }]
+      ]
+    },
+    "Preparar reconhecimento": {
+      "main": [[{ "node": "Responder ao GIEducation", "type": "main", "index": 0 }]]
+    },
+    "Preparar orientação de retomada": {
+      "main": [[{ "node": "Responder ao GIEducation", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1", "saveManualExecutions": true },
+  "versionId": "6fd1a9d2-2c62-4d77-9a1a-008",
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": []
+}

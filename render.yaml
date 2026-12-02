@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: gieducation-web
+    runtime: node
+    plan: free
+    buildCommand: npm install --prefix backend-node && npm run build --prefix backend-node
+    startCommand: npm start --prefix backend-node
+    healthCheckPath: /api/saude
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: AI_SERVICE_URL
+        fromService:
+          type: web
+          name: gieducation-ia
+          property: host
+      - key: AI_SERVICE_TOKEN
+        fromService:
+          type: web
+          name: gieducation-ia
+          envVarKey: AI_SERVICE_TOKEN
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_SSL
+        value: "true"
+      - key: N8N_WEBHOOK_URL
+        sync: false
+      - key: N8N_WEBHOOK_TOKEN
+        sync: false
+
+  - type: web
+    name: gieducation-ia
+    runtime: python
+    rootDir: ia-python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: AI_SERVICE_TOKEN
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.12.8

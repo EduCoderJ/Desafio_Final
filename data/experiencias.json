@@ -1,0 +1,182 @@
+[
+  {
+    "id": "desafio-milhao",
+    "titulo": "Desafio do Milhão",
+    "descricao": "Quiz progressivo com alternativas, níveis e pontuação.",
+    "mecanica": "Quiz",
+    "icone": "gamepad-2",
+    "status": "Mecânica inicial disponível",
+    "engine": "quiz"
+  },
+  {
+    "id": "memoria-conceitos",
+    "titulo": "Memória dos Conceitos",
+    "descricao": "Associe palavras, imagens, fórmulas e definições.",
+    "mecanica": "Memória",
+    "icone": "brain",
+    "status": "Mecânica inicial disponível",
+    "engine": "memory"
+  },
+  {
+    "id": "escape-cientifico",
+    "titulo": "Escape Room Científico",
+    "descricao": "Resolva enigmas e pistas para avançar na missão.",
+    "mecanica": "Escape room",
+    "icone": "key-round",
+    "status": "Mecânica inicial disponível",
+    "engine": "escape-quiz"
+  },
+  {
+    "id": "museu-historia",
+    "titulo": "Museu Interativo da História",
+    "descricao": "Explore exposições e responda a perguntas contextualizadas.",
+    "mecanica": "Exploração",
+    "icone": "landmark",
+    "status": "Mecânica inicial disponível",
+    "engine": "museum-quiz"
+  },
+  {
+    "id": "matematica-acao",
+    "titulo": "Matemática em Ação",
+    "descricao": "Resolva situações-problema e desafios numéricos.",
+    "mecanica": "Quiz",
+    "icone": "calculator",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "tabuada-relampago",
+    "titulo": "Desafio da Tabuada",
+    "descricao": "Pratique multiplicação com rodadas curtas.",
+    "mecanica": "Quiz",
+    "icone": "zap",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "caca-palavras",
+    "titulo": "Caça às Palavras",
+    "descricao": "Encontre vocabulário e conceitos de cada disciplina.",
+    "mecanica": "Palavras",
+    "icone": "search",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "detetives-leitura",
+    "titulo": "Detetives da Leitura",
+    "descricao": "Interprete textos, identifique pistas e inferências.",
+    "mecanica": "Investigação",
+    "icone": "book-open",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "laboratorio-virtual",
+    "titulo": "Laboratório Virtual",
+    "descricao": "Investigue fenômenos, hipóteses e evidências.",
+    "mecanica": "Investigação",
+    "icone": "flask-conical",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "exploradores-planeta",
+    "titulo": "Exploradores do Planeta",
+    "descricao": "Leia mapas e compreenda paisagens e territórios.",
+    "mecanica": "Exploração",
+    "icone": "globe-2",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "linha-tempo",
+    "titulo": "Linha do Tempo",
+    "descricao": "Organize acontecimentos e compreenda temporalidades.",
+    "mecanica": "Sequência",
+    "icone": "history",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "oficina-escrita",
+    "titulo": "Oficina de Escrita",
+    "descricao": "Planeje, organize e revise textos de diferentes gêneros.",
+    "mecanica": "Produção",
+    "icone": "pen-line",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "batalha-fracoes",
+    "titulo": "Batalha das Frações",
+    "descricao": "Compare frações e resolva situações matemáticas.",
+    "mecanica": "Quiz",
+    "icone": "pie-chart",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "english-quest",
+    "titulo": "English Quest",
+    "descricao": "Pratique vocabulário, leitura e expressões em inglês.",
+    "mecanica": "Idiomas",
+    "icone": "languages",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "galeria-artes",
+    "titulo": "Galeria das Artes",
+    "descricao": "Explore linguagens visuais, música, dança e teatro.",
+    "mecanica": "Exploração",
+    "icone": "palette",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "corpo-movimento",
+    "titulo": "Corpo em Movimento",
+    "descricao": "Conheça jogos, esportes e práticas corporais.",
+    "mecanica": "Desafio",
+    "icone": "activity",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "culturas-respeito",
+    "titulo": "Culturas, Identidades e Respeito",
+    "descricao": "Reflita sobre diversidade, tradições e convivência.",
+    "mecanica": "Reflexão",
+    "icone": "heart-handshake",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "missao-sustentabilidade",
+    "titulo": "Missão Sustentabilidade",
+    "descricao": "Investigue ambiente, consumo e cuidado coletivo.",
+    "mecanica": "Missão",
+    "icone": "leaf",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "pensamento-logico",
+    "titulo": "Desafio do Pensamento Lógico",
+    "descricao": "Resolva padrões, sequências e problemas.",
+    "mecanica": "Raciocínio",
+    "icone": "brain-circuit",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  },
+  {
+    "id": "projeto-vida",
+    "titulo": "Projeto de Vida",
+    "descricao": "Organize metas, interesses e planos de aprendizagem.",
+    "mecanica": "Projeto",
+    "icone": "compass",
+    "status": "Em desenvolvimento",
+    "engine": "planned"
+  }
+]
