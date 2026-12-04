@@ -2,7 +2,7 @@
 
 ## 1. Objetivo desta entrega
 
-Esta revisão separa a experiência do estudante em três ambientes independentes: **Minhas Trilhas**, **Catálogo de Aprendizagem** e **Central de Atividades**. O tema azul-marinho, o menu lateral, a responsividade e o mascote Navi foram preservados como linguagem visual.
+A experiência do estudante usa o tema **Arquipélago**: cada matéria é um mundo, cada atividade é uma ilha desenhada em blocos 3D e o aluno joga a partir de um mapa de fases.
 
 O pacote é uma base de desenvolvimento sobre o projeto recebido. Não representa certificação de produção nem afirma que todos os conteúdos curriculares ou jogos estejam concluídos.
 
@@ -10,19 +10,28 @@ O pacote é uma base de desenvolvimento sobre o projeto recebido. Não represent
 
 | Página | Responsabilidade |
 |---|---|
-| `frontend/index.html` | Login |
+| `frontend/index.html` | Entrada |
 | `frontend/cadastro.html` | Cadastro individual e dados do responsável quando aplicável |
-| `frontend/aluno.html` | Painel inicial e indicadores do estudante |
+| `frontend/aluno.html` | Início: ilhas por matéria, meta da semana e últimas fases |
 | `frontend/trilhas.html` | Trilhas recomendadas por etapa e ano |
 | `frontend/catalogo.html` | Biblioteca de componentes curriculares, com filtros |
-| `frontend/atividades.html` | Vitrine dos 20 formatos e configuração do desafio |
+| `frontend/atividades.html` | Mapa de fases e os quatro modos de jogo |
 | `frontend/atividade-execucao.html` | Execução isolada, uma questão por tela |
 | `frontend/resultado.html` | Resultado e revisão da sessão |
 | `frontend/familia.html` | Acesso separado do responsável e metas |
 | `frontend/ajuda.html` | Ajuda do estudante, documentação pedagógica e família |
 | `frontend/documentacao.html` | Documentação DEV |
+| `frontend/estudios-apis.html` | Situação dos serviços e principais rotas |
 
 Os estilos compartilhados ficam em `frontend/css/style.css`. Scripts comuns e específicos ficam em `frontend/js/`.
+
+| Script | Responsabilidade |
+|---|---|
+| `js/mundo.js` | Motor das ilhas em SVG. Cada atividade tem uma cena em `CENAS`, pelo `id`; sem cena, aparece a ilha padrão |
+| `js/shell.js` | Barra superior comum |
+| `js/mapa.js` | Mapa de fases e modos de jogo |
+| `js/execucao.js` | Fase: resposta, segunda chance, dica na cena, voz e jogo da memória |
+| `js/portal.js` | Perfil, trilhas, catálogo, ajuda e situação dos serviços |
 
 ## 3. Separação funcional
 
@@ -39,12 +48,12 @@ Os estilos compartilhados ficam em `frontend/css/style.css`. Scripts comuns e es
 - Projetos de Vida é apresentado como percurso complementar/interdisciplinar.
 - Ensino Religioso deve respeitar as regras de oferta e matrícula aplicáveis à rede. A oferta de Inglês nos anos iniciais pode variar por rede; a implementação local deve seguir a matriz curricular da escola.
 
-### Central de Atividades
-- Apresenta 20 experiências/metadados.
-- Permite selecionar formato, etapa, ano, disciplina, 10/20/50 questões, dificuldade e tempo.
-- Antes de começar, o frontend consulta o banco disponível. Se não houver questões suficientes, bloqueia o início e informa o total real.
-- A primeira versão conecta quatro experiências: Desafio do Milhão (quiz), Memória dos Conceitos (associação de pares), Escape Room Científico (quiz em sequência narrativa) e Museu Interativo da História (questão contextualizada como exposição).
-- As outras 16 experiências estão catalogadas como modelos planejados; não devem ser consideradas jogos completos até que suas regras e interfaces específicas sejam implementadas.
+### Mapa de fases
+- Anos e matérias vêm do conteúdo cadastrado, então não existe seleção vazia.
+- Cada ilha é uma atividade. Fases concluídas ganham estrela; nenhuma fica bloqueada.
+- Quatro modos: Desafio do Milhão, Memória dos Conceitos, Escape Room Científico e Museu Interativo.
+- `data/experiencias.json` mantém outros formatos catalogados como planejados.
+- "Ouvir a pergunta" usa a voz do próprio navegador.
 
 ## 4. Estado real do conteúdo pedagógico recebido
 
@@ -60,7 +69,11 @@ Os códigos BNCC existentes nas 20 questões foram preservados. Novos códigos, 
 
 A execução oficial passa a ser `backend-node/src/server.ts`, pois esse backend já é o alvo do Dockerfile e do workflow de CI e contém autenticação PostgreSQL/JWT. Os scripts da raiz (`npm run dev`, `build`, `start`, `typecheck`) agora delegam para `backend-node`.
 
-A pasta `server/` permanece no pacote original como implementação legada de demonstração; não deve ser iniciada em paralelo nem receber novas funcionalidades. Isso evita alternar entre o login demonstrativo em memória e o login real com PostgreSQL.
+O único backend é `backend-node/`. A pasta legada `server/` foi removida.
+
+`data/atividades.json` aceita qualquer quantidade de atividades; o servidor valida o formato de cada uma ao iniciar.
+
+Cada questão permite duas tentativas: a dica aparece no primeiro erro e o gabarito só é revelado quando a questão se encerra.
 
 As rotas antigas duplicadas do backend oficial foram removidas na consolidação. As rotas pedagógicas foram mantidas em uma única implementação.
 

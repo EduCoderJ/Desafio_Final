@@ -2,7 +2,7 @@
 
 ## Backend oficial
 
-`backend-node/` é o backend de execução e publicação. Os scripts na raiz delegam a ele. Não iniciar `server/` em paralelo: essa pasta é a implementação demonstrativa antiga.
+`backend-node/` é o backend de execução e publicação. Os scripts na raiz delegam a ele.
 
 ## Variáveis de ambiente
 

@@ -1,7 +1,46 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07152b"><title>GIEducation — Central de Atividades</title><link rel="stylesheet" href="css/style.css"></head>
-<body data-page="atividades" class="portal-page"><div class="app-shell portal-shell">
-<aside class="sidebar" id="sidebar"><a class="brand" href="aluno.html"><span class="brand-mark"><span>G</span></span><span>GIEducation</span></a><div class="nav-caption">AMBIENTE DE APRENDIZAGEM</div><nav class="side-nav"><a class="nav-item " href="aluno.html"><span class="nav-icon">⌂</span>Início</a><a class="nav-item " href="trilhas.html"><span class="nav-icon">⇢</span>Minhas Trilhas</a><a class="nav-item " href="catalogo.html"><span class="nav-icon">▦</span>Catálogo de Aprendizagem</a><a class="nav-item active" href="atividades.html"><span class="nav-icon">✧</span>Central de Atividades</a><a class="nav-item " href="aluno.html#progresso"><span class="nav-icon">▥</span>Meu Progresso</a><a class="nav-item " href="aluno.html#conquistas"><span class="nav-icon">♛</span>Conquistas</a><a class="nav-item " href="familia.html"><span class="nav-icon">♡</span>Família</a><a class="nav-item " href="ajuda.html"><span class="nav-icon">?</span>Ajuda e Documentação</a></nav><div class="sidebar-spacer"></div><div class="sidebar-navi"><div class="mini-navi">N</div><div><strong>Fale com o Navi</strong><small>Seu apoio para aprender</small></div><button class="mini-help" id="navi-help" aria-label="Abrir Navi">↗</button></div><div class="sidebar-profile"><div class="profile-avatar" id="sidebar-avatar">A</div><div class="profile-info"><strong id="sidebar-name">Estudante</strong><small id="sidebar-grade">Minha conta</small></div><button class="more-button" id="logout-button" title="Sair">↪</button></div></aside>
-<main class="main-content"><header class="top-header"><button class="mobile-menu-button" id="menu-toggle" aria-label="Abrir menu">☰</button><div class="search-box"><span>⌕</span><input type="search" id="global-search" placeholder="Busque disciplinas, conteúdos e atividades..." aria-label="Buscar"></div><div class="header-right"><div class="header-stat xp-stat"><span>✦</span><strong id="header-xp">0 XP</strong></div><button class="notification-button" aria-label="Notificações">♧</button><div class="profile-avatar header-avatar" id="header-avatar">A</div></div></header><div class="portal-content"><div class="page-heading"><div><span class="eyebrow">GIEDUCATION · JOGOS EDUCATIVOS, DESAFIOS E EXPERIÊNCIAS DE APRENDIZAGEM.</span><h1>Central de Atividades</h1><p>Jogos educativos, desafios e experiências de aprendizagem.</p></div><span class="page-grade-pill" id="page-grade">Ano escolar</span></div><section class="activity-intro-grid"><article class="activity-feature"><div><span class="eyebrow">APRENDER JOGANDO</span><h2>Escolha como quer<br><em>desafiar seu conhecimento.</em></h2><p>Selecione um formato de jogo. Depois, configure disciplina, ano, dificuldade e tempo.</p></div><div class="activity-feature-art">✦</div></article><article class="activity-info-card"><span class="info-icon">N</span><h3>Uma questão por vez</h3><p>Você responde, recebe uma explicação e só então avança.</p></article></section>
-<section class="content-panel"><div class="section-title-row"><div><span class="eyebrow">20 EXPERIÊNCIAS PLANEJADAS</span><h2>Formatos de atividades</h2><p>Quatro motores principais e experiências complementares por área de conhecimento.</p></div><span class="status-pill">Catálogo inicial</span></div><div class="game-grid" id="game-grid"></div></section>
-<section class="content-panel" id="activity-config"><div class="section-title-row"><div><span class="eyebrow">CONFIGURE SUA EXPERIÊNCIA</span><h2>Preparar desafio</h2><p>As opções começam personalizadas conforme seu cadastro, mas podem ser alteradas.</p></div></div><form id="challenge-form" class="challenge-form"><label>Formato de jogo<select id="game-type" required></select></label><label>Etapa<select id="game-stage"><option value="iniciais">Anos iniciais</option><option value="finais">Anos finais</option></select></label><label>Ano escolar<select id="game-grade" required></select></label><label>Disciplina<select id="game-subject" required></select></label><label>Quantidade<select id="game-count"><option value="10">10 questões</option><option value="20" selected>20 questões</option><option value="50">50 questões</option></select></label><label>Dificuldade<select id="game-difficulty"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option></select></label><fieldset class="time-choice"><legend>Controle de tempo</legend><label><input type="radio" name="timing" value="sem" checked> Sem tempo</label><label><input type="radio" name="timing" value="com"> Com tempo</label></fieldset><div class="config-disclaimer" id="config-availability">A disponibilidade será conferida antes do início. O sistema não completará uma lista com questões repetidas ou não validadas.</div><button class="button button-primary" type="submit">Conferir e iniciar desafio <span>→</span></button></form><p class="form-message" id="challenge-message" role="status"></p></section></div></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div><script src="js/shared.js"></script><script src="js/portal.js"></script></body></html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2457c5" />
+    <title>GIEducation — Mapa de fases</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Lexend:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body data-page="atividades">
+    <header class="topo" id="topo" data-nav="mapa"></header>
+    <main class="pagina">
+      <div class="cabecalho">
+        <h1 id="mapa-titulo">Arquipélago</h1>
+        <p id="mapa-sub">Escolha uma ilha para jogar.</p>
+      </div>
+      <div class="abas">
+        <div class="abas" id="abas" role="group" aria-label="Matéria" style="margin: 0"></div>
+        <select id="game-grade" aria-label="Ano escolar"></select>
+      </div>
+      <p class="mensagem sobre-ceu" id="challenge-message" role="status"></p>
+      <section class="mapa" id="mapa" aria-label="Fases"></section>
+      <section class="painel missao" id="missao" hidden>
+        <div aria-live="polite">
+          <h2 id="fase-titulo"></h2>
+          <p id="fase-texto"></p>
+        </div>
+        <button class="botao" type="button" id="jogar">Jogar</button>
+      </section>
+      <h2 class="sobre-ceu">Outros jeitos de jogar</h2>
+      <section class="jogos" id="game-grid"></section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="js/shared.js"></script>
+    <script src="js/mundo.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/portal.js"></script>
+    <script src="js/mapa.js"></script>
+  </body>
+</html>

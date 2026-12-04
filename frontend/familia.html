@@ -1,1 +1,62 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07152b"><title>GIEducation — Família</title><link rel="stylesheet" href="css/style.css"></head><body class="portal-page" data-page="familia"><div class="app-shell portal-shell"><aside class="sidebar" id="sidebar"><a class="brand" href="aluno.html"><span class="brand-mark"><span>G</span></span><span>GIEducation</span></a><div class="nav-caption">AMBIENTE DE APRENDIZAGEM</div><nav class="side-nav"><a class="nav-item" href="aluno.html">⌂ Início</a><a class="nav-item" href="trilhas.html">▤ Minhas Trilhas</a><a class="nav-item" href="catalogo.html">▦ Catálogo</a><a class="nav-item" href="atividades.html">✧ Central de Atividades</a><a class="nav-item active" href="familia.html">♡ Família</a><a class="nav-item" href="ajuda.html">? Ajuda</a></nav><div class="sidebar-spacer"></div><div class="sidebar-profile"><div class="profile-avatar">F</div><div class="profile-info"><strong>Área da família</strong><small>Acesso do responsável</small></div><a href="index.html">↪</a></div></aside><main class="main-content"><header class="top-header"><button class="mobile-menu-button" id="menu-toggle">☰</button><div class="search-box">Área de acompanhamento familiar</div></header><div class="portal-content"><div class="page-heading"><div><span class="eyebrow">ACOMPANHAMENTO RESPONSÁVEL</span><h1>Família</h1><p>Acompanhe a jornada de aprendizagem com acesso autorizado.</p></div></div><section class="content-panel" id="family-login-panel"><h2>Acesso do responsável</h2><p>Utilize o e-mail do estudante e as credenciais próprias do responsável cadastradas no fluxo familiar.</p><form id="family-login" class="challenge-form"><label>E-mail do estudante<input name="emailAluno" type="email" required></label><label>E-mail do responsável<input name="emailResponsavel" type="email" required></label><label>Senha do responsável<input name="senhaResponsavel" type="password" required></label><button class="button button-primary">Acessar acompanhamento →</button></form><p id="family-message" class="form-message"></p></section><section class="content-panel" id="family-dashboard" hidden><span class="eyebrow">VISÃO GERAL</span><h2 id="family-student-name">Estudante</h2><div class="result-stats"><div><strong id="family-grade">—</strong><span>Ano escolar</span></div><div><strong id="family-xp">0</strong><span>XP acumulados</span></div><div><strong id="family-attempts">0</strong><span>Tentativas</span></div></div><h3>Combinado de aprendizagem</h3><form id="family-goal" class="challenge-form"><label>Meta semanal de XP<input name="metaXpSemanal" type="number" min="50" max="5000" value="250"></label><label>Combinado familiar<input name="metaFamiliar" maxlength="180" required placeholder="Ex.: estudar 20 minutos em quatro dias da semana"></label><button class="button button-primary">Salvar combinado</button></form><p id="family-goal-message" class="form-message"></p></section></div></main></div><script src="js/shared.js"></script><script src="js/familia.js"></script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2457c5" />
+    <title>GIEducation — Família</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Lexend:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body data-page="familia">
+    <header class="topo" id="topo" data-nav="familia"></header>
+    <main class="pagina">
+      <div class="cabecalho">
+        <h1>Família</h1>
+        <p>Acompanhe a expedição de quem você cuida.</p>
+      </div>
+      <section class="painel" id="family-login-panel">
+        <h2>Acesso do responsável</h2>
+        <p>Use o e-mail do estudante e os seus dados de responsável, informados no cadastro.</p>
+        <form id="family-login" class="campos">
+          <label>E-mail do estudante<input name="emailAluno" type="email" required /></label
+          ><label>Seu e-mail<input name="emailResponsavel" type="email" required /></label
+          ><label>Sua senha<input name="senhaResponsavel" type="password" required /></label
+          ><button class="botao">Ver acompanhamento</button>
+        </form>
+        <p id="family-message" class="mensagem" role="status"></p>
+      </section>
+      <section class="painel" id="family-dashboard" hidden>
+        <h2 id="family-student-name">Estudante</h2>
+        <div class="numeros">
+          <div><strong id="family-grade">—</strong><span>Ano escolar</span></div>
+          <div><strong id="family-xp">0</strong><span>XP juntados</span></div>
+          <div><strong id="family-attempts">0</strong><span>Respostas dadas</span></div>
+        </div>
+        <h3>Combinado de vocês</h3>
+        <form id="family-goal" class="campos">
+          <label
+            >Meta de XP por semana<input name="metaXpSemanal" type="number" min="50" max="5000" value="250" /></label
+          ><label
+            >Combinado da família<input
+              name="metaFamiliar"
+              maxlength="180"
+              required
+              placeholder="Ex.: jogar juntos no sábado" /></label
+          ><button class="botao">Salvar combinado</button>
+        </form>
+        <p id="family-goal-message" class="mensagem" role="status"></p>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="js/shared.js"></script>
+    <script src="js/mundo.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/familia.js"></script>
+  </body>
+</html>

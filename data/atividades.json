@@ -16,7 +16,7 @@
     "habilidadeBncc": "EF02MA01",
     "contextoBncc": "Leitura, comparação e ordenação de números naturais até a ordem das centenas.",
     "feedbackAcerto": "Isso! 2 centenas valem 200, 4 dezenas valem 40 e 5 unidades valem 5. Juntos, formam 245.",
-    "dicaMelhoria": "Separe o número em centenas, dezenas e unidades. Depois junte os valores: 200 + 40 + 5."
+    "dicaMelhoria": "Veja quanto vale cada grupo: centenas, dezenas e unidades. Comece pelo grupo que vale mais."
   },
   {
     "id": "2MA02",
@@ -92,7 +92,7 @@
     "habilidadeBncc": "EF02MA15",
     "contextoBncc": "Reconhecimento, comparação e nomeação de figuras geométricas planas.",
     "feedbackAcerto": "Isso! O quadrado tem quatro lados iguais e quatro ângulos retos.",
-    "dicaMelhoria": "Observe a quantidade de lados e compare seus comprimentos. O quadrado tem quatro lados iguais."
+    "dicaMelhoria": "Conte os lados de cada figura. Depois veja em qual delas todos os lados têm o mesmo tamanho."
   },
   {
     "id": "2GE01",
@@ -161,14 +161,14 @@
     "formato": "alternativas",
     "titulo": "Olhar de cima",
     "enunciado": "Em uma imagem aérea vista de cima, como geralmente aparece o telhado de uma casa?",
-    "visual": "🏠  ↗️  👁️ visão vertical",
+    "visual": "🏠  🛰️  ❓",
     "opcoes": {"A": "Como se estivéssemos olhando de cima", "B": "Como se estivéssemos dentro da casa", "C": "Como se estivéssemos olhando de baixo do chão"},
     "respostaCorreta": "A",
     "xpRecompensa": 40,
     "habilidadeBncc": "EF02GE09",
     "contextoBncc": "Identificação de lugares de vivência em imagens aéreas, mapas e fotografias.",
     "feedbackAcerto": "Isso! A visão vertical representa o espaço como se fosse observado diretamente de cima.",
-    "dicaMelhoria": "Imagine um drone parado sobre a casa apontando a câmera para o chão. Essa é a visão vertical."
+    "dicaMelhoria": "Imagine um drone parado em cima da casa. O que a câmera dele consegue enxergar?"
   },
   {
     "id": "2GE05",

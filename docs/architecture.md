@@ -16,7 +16,7 @@ Node.js / Express (backend-node)
 ## Fonte de verdade
 
 - `backend-node/src/server.ts`: API oficial.
-- `server/src/server.ts`: protótipo legado, não executar em paralelo.
+- `backend-node/src/routes/atividades.ts`: atividades, tentativas e jogo da memória (estado de curta duração em memória).
 - `data/atividades.json`: questões atualmente disponíveis.
 - `data/experiencias.json`: catálogo de 20 formatos planejados.
 - `data/catalogo-curricular.json`: metadados de etapas e componentes.

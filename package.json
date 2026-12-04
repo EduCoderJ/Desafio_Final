@@ -8,18 +8,5 @@
     "build": "npm --prefix backend-node run build",
     "start": "npm --prefix backend-node start",
     "typecheck": "npm --prefix backend-node run typecheck"
-  },
-  "dependencies": {
-    "@google/genai": "^1.30.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
-    "express": "^5.1.0"
-  },
-  "devDependencies": {
-    "@types/cors": "^2.8.17",
-    "@types/express": "^5.0.3",
-    "@types/node": "^22.15.30",
-    "tsx": "^4.20.3",
-    "typescript": "^5.8.3"
   }
 }

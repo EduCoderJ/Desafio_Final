@@ -1,7 +1,35 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07152b"><title>GIEducation — Minhas Trilhas</title><link rel="stylesheet" href="css/style.css"></head>
-<body data-page="trilhas" class="portal-page"><div class="app-shell portal-shell">
-<aside class="sidebar" id="sidebar"><a class="brand" href="aluno.html"><span class="brand-mark"><span>G</span></span><span>GIEducation</span></a><div class="nav-caption">AMBIENTE DE APRENDIZAGEM</div><nav class="side-nav"><a class="nav-item " href="aluno.html"><span class="nav-icon">⌂</span>Início</a><a class="nav-item active" href="trilhas.html"><span class="nav-icon">⇢</span>Minhas Trilhas</a><a class="nav-item " href="catalogo.html"><span class="nav-icon">▦</span>Catálogo de Aprendizagem</a><a class="nav-item " href="atividades.html"><span class="nav-icon">✧</span>Central de Atividades</a><a class="nav-item " href="aluno.html#progresso"><span class="nav-icon">▥</span>Meu Progresso</a><a class="nav-item " href="aluno.html#conquistas"><span class="nav-icon">♛</span>Conquistas</a><a class="nav-item " href="familia.html"><span class="nav-icon">♡</span>Família</a><a class="nav-item " href="ajuda.html"><span class="nav-icon">?</span>Ajuda e Documentação</a></nav><div class="sidebar-spacer"></div><div class="sidebar-navi"><div class="mini-navi">N</div><div><strong>Fale com o Navi</strong><small>Seu apoio para aprender</small></div><button class="mini-help" id="navi-help" aria-label="Abrir Navi">↗</button></div><div class="sidebar-profile"><div class="profile-avatar" id="sidebar-avatar">A</div><div class="profile-info"><strong id="sidebar-name">Estudante</strong><small id="sidebar-grade">Minha conta</small></div><button class="more-button" id="logout-button" title="Sair">↪</button></div></aside>
-<main class="main-content"><header class="top-header"><button class="mobile-menu-button" id="menu-toggle" aria-label="Abrir menu">☰</button><div class="search-box"><span>⌕</span><input type="search" id="global-search" placeholder="Busque disciplinas, conteúdos e atividades..." aria-label="Buscar"></div><div class="header-right"><div class="header-stat xp-stat"><span>✦</span><strong id="header-xp">0 XP</strong></div><button class="notification-button" aria-label="Notificações">♧</button><div class="profile-avatar header-avatar" id="header-avatar">A</div></div></header><div class="portal-content"><div class="page-heading"><div><span class="eyebrow">GIEDUCATION · PERCURSOS ORGANIZADOS POR ETAPA E ANO ESCOLAR.</span><h1>Minhas Trilhas</h1><p>Percursos organizados por etapa e ano escolar.</p></div><span class="page-grade-pill" id="page-grade">Ano escolar</span></div><section class="stage-switch" aria-label="Etapas do Ensino Fundamental"><article class="stage-card stage-inicial"><div class="stage-card-icon">01—05</div><div><span class="eyebrow">1º AO 5º ANO</span><h2>Anos iniciais</h2><p>Alfabetização, letramento, fundamentos matemáticos e descoberta do mundo.</p><a class="button button-outline" href="#student-path" data-stage="iniciais">Explorar etapa ↗</a></div></article><article class="stage-card stage-final"><div class="stage-card-icon">06—09</div><div><span class="eyebrow">6º AO 9º ANO</span><h2>Anos finais</h2><p>Aprofundamento dos conhecimentos, investigação, autonomia e pensamento crítico.</p><a class="button button-outline" href="#student-path" data-stage="finais">Explorar etapa ↗</a></div></article></section>
-<section class="content-panel" id="student-path"><div class="section-title-row"><div><span class="eyebrow">RECOMENDAÇÃO PERSONALIZADA</span><h2 id="path-title">Sua etapa de aprendizagem</h2><p id="path-copy">As trilhas são sugeridas conforme o ano informado no cadastro.</p></div><span class="status-pill">Personalizado</span></div><div class="track-grid" id="track-grid"></div></section>
-<section class="content-panel"><div class="section-title-row"><div><span class="eyebrow">DESAFIOS COMPLEMENTARES</span><h2>Amplie sua jornada</h2></div></div><div class="feature-row"><div class="feature-icon">✦</div><div><h3>Desafios semanais</h3><p>Pequenas missões para praticar habilidades e acompanhar sua evolução.</p></div><a href="atividades.html" class="subtle-link">Ver desafios →</a></div><div class="feature-row"><div class="feature-icon">♧</div><div><h3>Retomar o que já estudou</h3><p>Use o histórico para revisar conteúdos e tentar novamente.</p></div><a href="aluno.html#progresso" class="subtle-link">Meu progresso →</a></div></section></div></main></div><div class="toast" id="toast" role="status" aria-live="polite"></div><script src="js/shared.js"></script><script src="js/portal.js"></script></body></html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2457c5" />
+    <title>GIEducation — Trilhas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Lexend:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body data-page="trilhas">
+    <header class="topo" id="topo" data-nav="inicio"></header>
+    <main class="pagina">
+      <div class="cabecalho">
+        <h1>Trilhas</h1>
+        <p>Percursos sugeridos para o seu ano escolar.</p>
+      </div>
+      <section class="painel">
+        <h2 id="path-title">Sua etapa</h2>
+        <p id="path-copy"></p>
+      </section>
+      <section class="cartoes" id="track-grid"></section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="js/shared.js"></script>
+    <script src="js/mundo.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/portal.js"></script>
+  </body>
+</html>
