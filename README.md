@@ -27,7 +27,7 @@ Os estilos compartilhados ficam em `frontend/css/style.css`. Scripts comuns e es
 ## 3. Separação funcional
 
 ### Minhas Trilhas
-- Apresenta Anos Iniciais (1º ao 5º) e Anos Finais (6º ao 9º).
+- Apresenta Anos Iniciais (1º ao 5º).
 - A etapa recomendada parte do ano informado no cadastro.
 - O cadastro direciona recomendações; não deve bloquear consulta a outros anos no catálogo.
 - Trilhas são percursos de aprendizagem, não uma lista de disciplinas duplicada do catálogo.
