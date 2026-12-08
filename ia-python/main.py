@@ -26,12 +26,14 @@ logger = logging.getLogger("gieducation-ia")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
 SERVICE_TOKEN = os.getenv("AI_SERVICE_TOKEN", os.getenv("SERVICE_TOKEN", "")).strip()
+if os.getenv("NODE_ENV") == "production" and not SERVICE_TOKEN:
+    raise RuntimeError("Produção exige AI_SERVICE_TOKEN para proteger o serviço interno.")
 
 app = FastAPI(
     title="GIEducation — IA e Diagnóstico Pedagógico",
     version="2.0.0",
     description="Dicas pedagógicas sem gabarito e resumo de tentativas anonimizadas.",
-    docs_url="/docs" if os.getenv("ENABLE_API_DOCS", "true").lower() == "true" else None,
+    docs_url="/docs" if os.getenv("ENABLE_API_DOCS", "false" if os.getenv("NODE_ENV") == "production" else "true").lower() == "true" else None,
 )
 
 allowed_origins = [
@@ -84,7 +86,7 @@ def chamar_gemini_sync(prompt: str) -> Optional[str]:
         from google import genai
         from google.genai import types
 
-        with genai.Client(api_key=GEMINI_API_KEY) as client:
+        with genai.Client(api_key=GEMINI_API_KEY, http_options=types.HttpOptions(timeout=10000)) as client:
             response = client.models.generate_content(
                 model=GEMINI_MODEL,
                 contents=prompt,
@@ -101,7 +103,7 @@ def chamar_gemini_sync(prompt: str) -> Optional[str]:
             text = (response.text or "").strip()
             return text or None
     except Exception:
-        logger.exception("Falha ao consultar o Gemini.")
+        logger.warning("Falha ao consultar o Gemini; usando a orientação de referência.")
         return None
 
 
@@ -131,7 +133,10 @@ pensar no próximo passo, usando a orientação de referência. Não diga qual �
 alternativa correta, não forneça o resultado final e não invente outro exercício.
 """.strip()
 
-    generated = await asyncio.to_thread(chamar_gemini_sync, prompt)
+    try:
+        generated = await asyncio.wait_for(asyncio.to_thread(chamar_gemini_sync, prompt), timeout=12)
+    except asyncio.TimeoutError:
+        generated = None
     if generated:
         return {"dica": generated, "ia_usada": True, "modelo": GEMINI_MODEL}
 
@@ -163,10 +168,10 @@ def gerar_diagnostico_professor(req: DiagnosticoRequest) -> Dict[str, Any]:
 
     serie = str(req.aluno.get("serie") or "Ensino Fundamental")[:40]
     resumo = (
-        f"Estudante do {serie} realizou {total} atividade(s): "
+        f"Estudante do {serie} registrou {total} resposta(s): "
         f"{acertos} acerto(s) e {len(erros)} tentativa(s) para revisar."
     )
-    recomendacao = (
+    recomendacao = "Ainda não há tentativas neste recorte. Comece por uma atividade do mapa." if not total else (
         f"Retomar brevemente o conceito de '{gargalo}' com um exemplo concreto antes da próxima atividade."
         if contagem_erros
         else "Não há erros registrados neste recorte. Pode-se manter a prática e avançar gradualmente."

@@ -26,10 +26,10 @@
         <h2>Arquitetura do GIEducation</h2>
         <pre>
 Navegador (HTML, CSS e JavaScript)
-        │ HTTPS / REST + JWT
+        │ HTTPS / REST + cookie HttpOnly
         ▼
 Backend Node.js + Express
-        ├── PostgreSQL (contas, perfis, tentativas e XP)
+        ├── PostgreSQL (contas, partidas, tentativas e XP)
         ├── Serviço Python + FastAPI
         │       └── Gemini (chave somente no servidor)
         └── Webhook n8n (eventos pedagógicos mínimos)</pre
@@ -50,7 +50,7 @@ docs/           documentação do projeto</pre
           <li>Copie <code>.env.example</code> para <code>.env</code> e configure segredos reais localmente.</li>
           <li>Inicie PostgreSQL com <code>docker compose up -d postgres</code>.</li>
           <li>
-            Execute <code>npm install --prefix backend-node</code> e <code>npm run dev --prefix backend-node</code>.
+            Execute <code>npm ci --prefix backend-node</code> e <code>npm run dev --prefix backend-node</code>.
           </li>
           <li>Instale dependências Python e inicie FastAPI na porta 8000.</li>
           <li>Acesse <code>http://localhost:3000</code>.</li>
@@ -98,7 +98,7 @@ docs/           documentação do projeto</pre
               </tr>
               <tr>
                 <td>POST</td>
-                <td>/api/atividades/responder</td>
+                <td>/api/sessoes/:id/responder</td>
                 <td>Registrar tentativa e XP</td>
               </tr>
               <tr>
@@ -111,15 +111,14 @@ docs/           documentação do projeto</pre
                 <td>/api/ia/diagnostico</td>
                 <td>Resumo pedagógico de tentativas</td>
               </tr>
-            </tbody>
+            <tr><td>POST</td><td>/api/sessoes</td><td>Abrir partida</td></tr><tr><td>GET</td><td>/api/sessoes/:id</td><td>Retomar partida e resultado</td></tr><tr><td>POST</td><td>/api/sessoes/:id/pares</td><td>Conferir associação de cartas</td></tr></tbody>
           </table>
         </div>
         <h3>Estado real da cobertura pedagógica</h3>
         <p>
           O pacote recebido contém 20 questões cadastradas: 10 de Matemática e 10 de Geografia, distribuídas entre 2º e
           5º anos. Os metadados dos 20 formatos de atividades e dos componentes curriculares são catálogo de produto,
-          não equivalem a 20 bancos de questões completos. A geração de listas de 10, 20 ou 50 questões depende de
-          conteúdo suficiente, revisado e associado ao currículo.
+          não equivalem a 20 bancos de questões completos. O mapa oferece apenas os anos e matérias cadastrados. Os demais componentes e os 16 formatos futuros aguardam conteúdo e mecânicas próprios.
         </p>
         <h3>Segurança e publicação</h3>
         <ul>

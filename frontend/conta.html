@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2457c5" />
+    <title>GIEducation — Acesso à conta</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Lexend:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+<body><main class="pagina conta-pagina"><a class="marca" href="index.html"><i></i>GIEducation</a><section class="painel"><h1 id="account-title">Recuperar acesso</h1><p id="account-copy">Receba instruções para redefinir sua senha ou confirmar seu e-mail.</p><form id="account-form" class="formulario"><label id="action-field">O que você precisa?<select name="action"><option value="forgot-password">Redefinir senha</option><option value="resend-verification">Reenviar confirmação de e-mail</option></select></label><label id="email-field">E-mail do estudante<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label id="password-field" hidden>Nova senha<input name="senha" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label><label id="confirm-field" hidden>Confirme a nova senha<input name="confirmacao" type="password" minlength="8" maxlength="72" autocomplete="new-password"></label><button class="botao" type="submit" id="account-submit">Enviar instruções</button></form><p class="mensagem" id="account-message" role="status"></p><a href="index.html">← Voltar para entrar</a></section></main><script src="js/shared.js"></script><script src="js/conta.js"></script></body></html>

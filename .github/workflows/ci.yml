@@ -2,24 +2,39 @@ name: Validar GIEducation
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, richard/ajustes, dev, 'codex/**']
   pull_request:
-    branches: [main, master]
+    branches: [main, master, richard/ajustes, dev]
 
 jobs:
   node-backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gie_test
+          POSTGRES_PASSWORD: test_only_password
+          POSTGRES_DB: gieducation_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Instalar dependências Node
-        run: npm install --prefix backend-node
+        run: npm ci --prefix backend-node
       - name: Verificar TypeScript
         run: npm run typecheck --prefix backend-node
       - name: Compilar backend
         run: npm run build --prefix backend-node
+      - name: Testar API com PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgresql://gie_test:test_only_password@localhost:5432/gieducation_test
+        run: npm test
 
   python-ai:
     runs-on: ubuntu-latest
@@ -31,12 +46,13 @@ jobs:
           cache: pip
           cache-dependency-path: ia-python/requirements.txt
       - name: Instalar dependências Python
-        run: pip install -r ia-python/requirements.txt
+        run: pip install -r ia-python/requirements.txt -r ia-python/requirements-dev.txt
       - name: Validar sintaxe e inicialização FastAPI
         working-directory: ia-python
         run: |
           python -m py_compile main.py
           python -c "from main import app; assert app.title.startswith('GIEducation')"
+          python -m unittest test_main -v
 
   content-data:
     runs-on: ubuntu-latest
@@ -60,12 +76,12 @@ jobs:
           experiences = json.load(open('data/experiencias.json', encoding='utf-8'))
           curriculum = json.load(open('data/catalogo-curricular.json', encoding='utf-8'))
           assert len(experiences) == 20, len(experiences)
-          assert len(items) == 20, len(items)
-          counts = Counter((item['ano'], item['materia']) for item in items)
-          expected = {(2, 'Matemática'), (2, 'Geografia'), (5, 'Matemática'), (5, 'Geografia')}
-          assert set(counts) == expected, counts
-          assert all(count == 5 for count in counts.values()), counts
+          assert items and len({item['id'] for item in items}) == len(items)
+          for item in items:
+              assert 1 <= item['ano'] <= 9
+              assert item['respostaCorreta'] in item['opcoes']
+              assert item['xpRecompensa'] >= 0
           assert curriculum['anosIniciais']['anos'] == [1,2,3,4,5]
           assert curriculum['anosFinais']['anos'] == [6,7,8,9]
-          print('JSON válido: 20 questões, 20 experiências e catálogo curricular.')
+          print(f'JSON válido: {len(items)} questões, 20 experiências e catálogo curricular.')
           PY

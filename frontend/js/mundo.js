@@ -623,8 +623,8 @@
     return s.svg(descricao + (ajuda ? ', com apoio visual' : ''));
   }
   window.MUNDO = {
-    cena: (id, ajuda = false) => desenhar(CENAS[id] || PADRAO, ajuda),
-    mundo: (materia) => desenhar(MUNDOS[materia] || PADRAO, false),
+    cena: (id, ajuda = false) => desenhar((Object.hasOwn(CENAS, id) ? CENAS[id] : PADRAO), ajuda),
+    mundo: (materia) => desenhar((Object.hasOwn(MUNDOS, materia) ? MUNDOS[materia] : PADRAO), false),
     estrela: (tamanho = 24, cor = '#FFC12E') =>
       `<svg class="estrela" width="${tamanho}" height="${tamanho}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.4 7 .9-5.1 4.9 1.3 7L12 17.6 5.7 21 7 14 1.9 9.1l7-.9z" fill="${cor}"/></svg>`
   };

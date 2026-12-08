@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const PROJECT_ROOT = path.resolve(__dirname, '../../../');
+export const PROJECT_ROOT = path.resolve(__dirname, '../../../');
 const ACTIVITIES_FILE = path.join(PROJECT_ROOT, 'data', 'atividades.json');
 
 export interface Atividade {
@@ -37,12 +37,14 @@ function carregarAtividades(): Atividade[] {
     if (!item.materia || !item.titulo || !item.enunciado || !item.dicaMelhoria)
       throw new Error(`Campos obrigatórios ausentes em ${rotulo}`);
     if (!item.opcoes?.[item.respostaCorreta]) throw new Error(`respostaCorreta não existe nas opções de ${rotulo}`);
-    if (!Number.isFinite(item.xpRecompensa)) throw new Error(`xpRecompensa inválido em ${rotulo}`);
+    if (!Number.isInteger(item.xpRecompensa) || item.xpRecompensa < 0) throw new Error(`xpRecompensa inválido em ${rotulo}`);
   }
   return lista;
 }
 
 export const atividades = carregarAtividades();
+
+export function publicActivity({ respostaCorreta, feedbackAcerto, dicaMelhoria, ...activity }: Atividade) { return activity; }
 
 export function normalizarResposta(value: unknown): string {
   return String(value ?? '')

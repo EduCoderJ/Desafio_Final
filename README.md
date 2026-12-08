@@ -1,133 +1,130 @@
-# GIEducation — base de reformulação funcional
+# GIEducation — Arquipélago
 
-## 1. Objetivo desta entrega
+A experiência do estudante parte de um mapa de ilhas: cada matéria é um mundo e cada fase apresenta uma questão com cena em SVG, apoio visual, leitura por voz e até duas tentativas. Esta revisão parte da branch `richard/ajustes` e é mantida em `dev` e preserva seu tema e suas cenas.
 
-A experiência do estudante usa o tema **Arquipélago**: cada matéria é um mundo, cada atividade é uma ilha desenhada em blocos 3D e o aluno joga a partir de um mapa de fases.
+## Entrega funcional
 
-O pacote é uma base de desenvolvimento sobre o projeto recebido. Não representa certificação de produção nem afirma que todos os conteúdos curriculares ou jogos estejam concluídos.
+- Cadastro e entrada com PostgreSQL, senhas com hash e sessão em cookie HttpOnly/SameSite. O acesso do estudante dura até sete dias; o do responsável, duas horas.
+- Mapa gerado a partir do banco real de atividades, com escolha de ano, matéria e fase inicial. Nenhuma ilha fica bloqueada pelo cadastro.
+- Expedição a partir da ilha escolhida e quatro modos iniciais: Desafio do Milhão, Memória dos Conceitos, Escape Room Científico e Museu Interativo.
+- Primeira resposta errada: dica e segunda chance. Gabarito e explicação aparecem apenas quando a questão se encerra. Acertar de primeira vale duas estrelas; na segunda, uma; cada par de memória vale uma estrela.
+- Partidas, segunda chance, pares, estrelas e resultados salvos no PostgreSQL. Recarregar a página ou reiniciar o backend preserva a partida por até sete dias. O mapa oferece a retomada da partida mais recente.
+- Correção idempotente: o reenvio da mesma tentativa não duplica registros, XP ou eventos. O XP de cada questão é concedido uma única vez por estudante, inclusive entre modos diferentes.
+- Trilhas com etapas e progresso por conceito; catálogo com filtros e quantidade real de conteúdo por ano/matéria, incluindo estados sem conteúdo.
+- Início com progresso, meta semanal, histórico, conquistas e orientação de estudo do Navi.
+- Área familiar independente para acompanhamento e metas. O estudante não altera o combinado familiar pela API; o responsável não responde atividades como estudante.
+- Recuperação de senha e confirmação de e-mail, mediante configuração do serviço de envio. Links têm prazo, uso único e token armazenado somente como hash. Trocar a senha encerra as sessões anteriores.
+- Limites de requisições, proteção de origem nas escritas do navegador, auditoria de contas e comando de retenção com simulação por padrão.
 
-## 2. Páginas do frontend
+Esta é uma base funcional validada localmente, não uma certificação de produção ou de cobertura curricular completa.
 
-| Página | Responsabilidade |
+## Conteúdo disponível e limites
+
+`data/atividades.json` mantém **20 questões**, sem conteúdo inventado nesta revisão: cinco de Matemática e cinco de Geografia para cada um dos anos 2 e 5. As cenas específicas ficam em `frontend/js/mundo.js`; uma nova questão sem cena usa uma ilha padrão.
+
+O mapa oferece apenas anos e matérias com questões. O catálogo permite consultar todos os anos, mas sinaliza os componentes que aguardam conteúdo. Projetos de Vida aparece como percurso complementar. As observações de oferta curricular ficam em `data/catalogo-curricular.json`.
+
+Os quatro modos são mecânicas iniciais: Escape e Museu contextualizam o percurso de perguntas; não são simuladores completos. Os outros **16 formatos em `data/experiencias.json` continuam planejados**, sem serem apresentados como jogos prontos. A ampliação curricular e novos formatos exigem conteúdo e revisão pedagógica próprios. Não foram criados códigos BNCC, gabaritos ou declarações de revisão por professor. Consulte `docs/content-roadmap.md`.
+
+## Páginas e código
+
+| Arquivo | Responsabilidade |
 |---|---|
-| `frontend/index.html` | Entrada |
-| `frontend/cadastro.html` | Cadastro individual e dados do responsável quando aplicável |
-| `frontend/aluno.html` | Início: ilhas por matéria, meta da semana e últimas fases |
-| `frontend/trilhas.html` | Trilhas recomendadas por etapa e ano |
-| `frontend/catalogo.html` | Biblioteca de componentes curriculares, com filtros |
-| `frontend/atividades.html` | Mapa de fases e os quatro modos de jogo |
-| `frontend/atividade-execucao.html` | Execução isolada, uma questão por tela |
-| `frontend/resultado.html` | Resultado e revisão da sessão |
-| `frontend/familia.html` | Acesso separado do responsável e metas |
-| `frontend/ajuda.html` | Ajuda do estudante, documentação pedagógica e família |
-| `frontend/documentacao.html` | Documentação DEV |
-| `frontend/estudios-apis.html` | Situação dos serviços e principais rotas |
+| `frontend/index.html`, `cadastro.html`, `conta.html` | Entrada, cadastro, recuperação e confirmação |
+| `frontend/aluno.html` | Mundos, meta semanal, histórico e orientação de estudo |
+| `frontend/atividades.html`, `js/mapa.js` | Mapa e abertura de partidas |
+| `frontend/atividade-execucao.html`, `js/execucao.js` | Segunda chance, memória, cena, voz e dica |
+| `frontend/resultado.html` | Resultado recuperado do servidor |
+| `frontend/trilhas.html`, `catalogo.html` | Percursos e consulta curricular |
+| `frontend/familia.html` | Acompanhamento e metas do responsável |
+| `frontend/ajuda.html`, `documentacao.html`, `estudios-apis.html` | Guias e situação dos serviços |
+| `frontend/privacidade.html` | Informações de uso do protótipo |
+| `frontend/js/mundo.js`, `shell.js`, `shared.js` | Cenas SVG, navegação e cliente de API |
+| `backend-node/src/server.ts` | Backend oficial e composição das rotas |
+| `backend-node/src/accounts.ts`, `security.ts` | Contas, cookies, autorização e limites |
+| `backend-node/src/learning.ts`, `sessions.ts` | Regras e persistência das partidas |
+| `database/schema.sql` | Schema e migração reaplicável |
+| `ia-python/main.py` | FastAPI, dicas e resumo pedagógico |
 
-Os estilos compartilhados ficam em `frontend/css/style.css`. Scripts comuns e específicos ficam em `frontend/js/`.
+A pasta legada `server/` e os motores antigos em memória não são usados. Os comandos da raiz delegam ao único backend, `backend-node/`.
 
-| Script | Responsabilidade |
-|---|---|
-| `js/mundo.js` | Motor das ilhas em SVG. Cada atividade tem uma cena em `CENAS`, pelo `id`; sem cena, aparece a ilha padrão |
-| `js/shell.js` | Barra superior comum |
-| `js/mapa.js` | Mapa de fases e modos de jogo |
-| `js/execucao.js` | Fase: resposta, segunda chance, dica na cena, voz e jogo da memória |
-| `js/portal.js` | Perfil, trilhas, catálogo, ajuda e situação dos serviços |
+## Instalação local
 
-## 3. Separação funcional
+Pré-requisitos: Node.js 22, npm, Python 3.12 ou superior e PostgreSQL.
 
-### Minhas Trilhas
-- Apresenta Anos Iniciais (1º ao 5º).
-- A etapa recomendada parte do ano informado no cadastro.
-- O cadastro direciona recomendações; não deve bloquear consulta a outros anos no catálogo.
-- Trilhas são percursos de aprendizagem, não uma lista de disciplinas duplicada do catálogo.
+1. Copie `.env.example` para `.env` e configure `DATABASE_URL`, `JWT_SECRET` com pelo menos 32 caracteres aleatórios, `APP_URL`, `CORS_ORIGIN` e os endereços/tokens dos serviços usados.
+2. Crie o banco e aplique `database/schema.sql`, inclusive em instalações anteriores. Faça backup antes de migrar uma instalação com dados reais.
+3. Execute `npm ci --prefix backend-node` e `npm run dev` na raiz.
+4. Para a IA, entre em `ia-python`, crie um ambiente virtual e instale `pip install -r requirements.txt`.
+5. Execute `uvicorn main:app --host 127.0.0.1 --port 8000` no ambiente virtual e abra `http://localhost:3000`.
 
-### Catálogo de Aprendizagem
-- Permite filtrar etapa, ano, disciplina e texto.
-- Anos iniciais: Língua Portuguesa, Matemática, Ciências, História, Geografia, Arte, Educação Física e Ensino Religioso.
-- Anos finais: os mesmos componentes e Língua Inglesa.
-- Projetos de Vida é apresentado como percurso complementar/interdisciplinar.
-- Ensino Religioso deve respeitar as regras de oferta e matrícula aplicáveis à rede. A oferta de Inglês nos anos iniciais pode variar por rede; a implementação local deve seguir a matriz curricular da escola.
+O frontend deve ser servido pelo próprio backend. Com Docker, configure `.env` e use `docker compose up --build`. O n8n permanece opcional, pelo profile `automation`. A inicialização de um volume PostgreSQL novo aplica o schema; em volumes já existentes a migração deve ser aplicada explicitamente.
 
-### Mapa de fases
-- Anos e matérias vêm do conteúdo cadastrado, então não existe seleção vazia.
-- Cada ilha é uma atividade. Fases concluídas ganham estrela; nenhuma fica bloqueada.
-- Quatro modos: Desafio do Milhão, Memória dos Conceitos, Escape Room Científico e Museu Interativo.
-- `data/experiencias.json` mantém outros formatos catalogados como planejados.
-- "Ouvir a pergunta" usa a voz do próprio navegador.
+## Contas e e-mail
 
-## 4. Estado real do conteúdo pedagógico recebido
+O aplicativo não devolve JWT ao JavaScript. As requisições do navegador incluem o cookie e `X-GIE-Request: 1`; as escritas verificam também a origem quando informada. Bearer tokens válidos continuam aceitos para integrações autorizadas, mas o login do navegador retorna somente o perfil e o estado da autenticação.
 
-O arquivo original `data/atividades.json` contém **20 questões**: 10 de Matemática e 10 de Geografia, distribuídas entre 2º e 5º anos (5 questões por combinação de ano e disciplina). Todas são de múltipla escolha.
+Para enviar mensagens, configure:
 
-Portanto, a plataforma lista os nove anos e os componentes curriculares, mas o banco atual ainda não contém questões para todos os anos e disciplinas. A seleção de 20 ou 50 questões será bloqueada quando não houver quantidade suficiente. Não há repetição automática nem perguntas fictícias para completar a lista.
+- `APP_URL`: endereço público usado nos links, com HTTPS em produção.
+- `MAIL_WEBHOOK_URL`: endpoint do serviço de envio. Recebe `POST` JSON `{ "to": "...", "subject": "...", "text": "..." }`.
+- `MAIL_WEBHOOK_TOKEN`: enviado em `Authorization: Bearer ...` ao serviço de e-mail.
+- `REQUIRE_EMAIL_VERIFICATION=true`: exige confirmação antes da entrada. Ative apenas depois de testar a entrega. Sem o serviço configurado, a recuperação informa a indisponibilidade; nenhum link secreto aparece na resposta da API.
 
-`data/experiencias.json` contém 20 modelos de atividade. Isso é diferente de possuir 20 bancos de questões revisados. `data/catalogo-curricular.json` descreve os componentes e observações de oferta, não certifica a cobertura completa da BNCC/Referencial Curricular Gaúcho.
+A confirmação expira em 24 horas; a recuperação, em 30 minutos. Os links usam fragmento de URL, removido da barra de endereço pela página de conta. O envio real depende do provedor configurado pela instituição e não foi feito com contas reais nesta revisão.
 
-Os códigos BNCC existentes nas 20 questões foram preservados. Novos códigos, objetos de conhecimento e habilidades não devem ser inventados: precisam ser conferidos na documentação curricular oficial e revisados pedagogicamente antes de serem incluídos.
-
-## 5. Backend oficial e duplicidade
-
-A execução oficial passa a ser `backend-node/src/server.ts`, pois esse backend já é o alvo do Dockerfile e do workflow de CI e contém autenticação PostgreSQL/JWT. Os scripts da raiz (`npm run dev`, `build`, `start`, `typecheck`) agora delegam para `backend-node`.
-
-O único backend é `backend-node/`. A pasta legada `server/` foi removida.
-
-`data/atividades.json` aceita qualquer quantidade de atividades; o servidor valida o formato de cada uma ao iniciar.
-
-Cada questão permite duas tentativas: a dica aparece no primeiro erro e o gabarito só é revelado quando a questão se encerra.
-
-As rotas antigas duplicadas do backend oficial foram removidas na consolidação. As rotas pedagógicas foram mantidas em uma única implementação.
-
-## 6. Endpoints principais
+## Endpoints principais
 
 | Método | Rota | Uso |
 |---|---|---|
-| GET | `/api/saude` | Estado do backend e serviço IA |
-| POST | `/api/auth/register` | Cadastro |
-| POST | `/api/auth/login` | Login |
-| GET | `/api/me` | Perfil autenticado |
-| GET | `/api/estado` | Perfil e histórico de tentativas |
-| GET | `/api/catalogo` | Metadados curriculares |
-| GET | `/api/experiencias` | Vinte experiências |
-| GET | `/api/atividades?ano=2&materia=Matemática` | Questões cadastradas |
-| POST | `/api/atividades/responder` | Correção, tentativa e XP |
-| POST | `/api/ia/dica` | Dica contextual do Navi via FastAPI |
-| POST | `/api/ia/diagnostico` | Resumo pedagógico de tentativas |
-| POST | `/api/familia/confirmar` | Autenticação do responsável |
-| POST | `/api/pais/meta` | Meta e combinado familiar |
+| GET | `/api/saude` | Banco/schema, IA e configuração das integrações |
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Contas e sessão |
+| POST | `/api/auth/forgot-password`, `/api/auth/reset-password` | Recuperação |
+| POST | `/api/auth/resend-verification`, `/api/auth/verify-email` | Confirmação de e-mail |
+| GET | `/api/me`, `/api/estado` | Perfil, histórico, domínio de conceitos e conquistas |
+| GET | `/api/catalogo`, `/api/experiencias`, `/api/atividades` | Metadados e questões sem gabarito/dica antecipados |
+| GET | `/api/trilhas?ano=2` | Percursos e progresso individual |
+| POST | `/api/sessoes` | Emitir partida com seleção validada no servidor |
+| GET | `/api/sessoes/ativa`, `/api/sessoes/:id` | Retomar e consultar resultado |
+| POST | `/api/sessoes/:id/responder`, `/api/sessoes/:id/pares` | Responder ou associar cartas |
+| POST | `/api/familia/confirmar` | Entrada do responsável |
+| GET | `/api/familia/me` | Acompanhamento autenticado |
+| POST | `/api/pais/meta` | Alterar meta, exclusivo do responsável |
+| POST | `/api/ia/dica`, `/api/ia/diagnostico` | Apoio e resumo pedagógico |
 
-As rotas protegidas exigem `Authorization: Bearer <token>`. A chave Gemini fica no serviço Python, não no navegador.
+As rotas antigas de resposta direta e memória devolvem `410`. Clientes antigos precisam criar uma sessão. Cada envio de resposta/par usa um `requestId` UUID único, reutilizado no reenvio da mesma operação. Veja os exemplos em `docs/developer-guide.md`.
 
-## 7. Instalação local
+## IA e n8n
 
-Pré-requisitos: Node.js 22, npm, Python 3.12 ou superior e PostgreSQL (local ou Docker).
+A chave Gemini fica no Python. O backend monta o contexto a partir da questão cadastrada e descarta textos pessoais arbitrários do cliente. Sem Gemini ou quando ele falha, o FastAPI retorna uma pista de referência. Se o FastAPI estiver indisponível, a rota de dica ainda oferece a dica cadastrada; o diagnóstico informa a indisponibilidade sem perder o progresso.
 
-1. Copie `.env.example` para `.env`.
-2. Configure `DATABASE_URL`, `JWT_SECRET` (mínimo 32 caracteres aleatórios), `AI_SERVICE_URL`, `AI_SERVICE_TOKEN` e, se usar IA, `GEMINI_API_KEY`.
-3. Crie o banco PostgreSQL e aplique `database/schema.sql`.
-4. Instale dependências: `npm install --prefix backend-node`.
-5. Inicie o backend: `npm run dev --prefix backend-node`.
-6. Em outro terminal, entre em `ia-python`, crie um ambiente virtual e execute `pip install -r requirements.txt`.
-7. Inicie a IA: `uvicorn main:app --reload --port 8000`.
-8. Acesse `http://localhost:3000`.
+O token `AI_SERVICE_TOKEN` deve coincidir nos dois serviços. Em produção ele é obrigatório no FastAPI. O SDK é encerrado após a chamada e usa limite de tempo. `GEMINI_MODEL` continua configurável; acesso ao modelo e resposta real do provedor precisam ser validados com a conta usada na hospedagem.
 
-Com Docker Compose, configure as variáveis e execute `docker compose up --build`. O n8n é opcional e usa o profile `automation`.
+Para n8n, importe `n8n/workflow_gieducation.json` e configure Header Auth com `x-gieducation-token`. O evento contém apenas contexto pedagógico e um identificador da operação, sem nome, e-mail ou ID do estudante. Falhas no webhook não desfazem o progresso; a entrega é uma tentativa com timeout, sem fila de reenvio automático. Consulte `n8n/README.md`.
 
-## 8. Automação n8n
+## Retenção e operação
 
-Importe `n8n/workflow_gieducation.json`, configure Header Auth com `x-gieducation-token`, ative o workflow e use a Production URL em `N8N_WEBHOOK_URL`. O backend envia um evento pedagógico mínimo sem nome ou e-mail do estudante. Consulte `n8n/README.md`.
+`npm run retention` apenas informa as contagens elegíveis. `npm run retention -- --apply` aplica a remoção de tokens/partidas vencidos, eventos de segurança antigos e tentativas detalhadas antigas. Os prazos padrão são 90 dias para auditoria e 365 para tentativas; podem ser configurados em `.env`. O resumo de domínio e o XP acumulado permanecem, para não conceder novamente XP de uma questão após a limpeza. Não há remoção automática de contas nem agendamento implícito.
 
-## 9. Segurança e privacidade — pendências antes de produção
+Antes de uso com estudantes reais, a instituição ainda precisa definir sua política de dados, canais de atendimento, base legal e fluxo de responsáveis. O checkbox não prova consentimento válido. Configure HTTPS, segredos fortes e origens reais; teste os serviços externos e os backups. O limitador atual é por instância; instalações com múltiplas réplicas precisam de um contador compartilhado.
 
-- Revisar fluxo de consentimento e base legal para crianças/adolescentes com orientação institucional/jurídica. O checkbox atual é apenas um controle de protótipo, não prova consentimento válido.
-- Adicionar recuperação segura de senha, verificação de e-mail, rate limiting, auditoria e política de retenção.
-- Restringir CORS aos domínios reais.
-- Usar HTTPS e segredos fortes no ambiente de hospedagem.
-- Avaliar cookie HttpOnly/SameSite em vez de manter JWT no sessionStorage para produção.
-- Revisar autorização de responsável e garantir que tokens de responsável não possam responder atividades como estudante.
-- Fazer minimização de dados enviados à IA e ao n8n.
+## Validação
 
-## 10. Testes e publicação
+```powershell
+npm run typecheck
+npm test
+# Ativa a integração com um banco dedicado cujo nome termina em _test:
+$env:TEST_DATABASE_URL = 'postgresql://usuario:senha@localhost:5432/gieducation_test'
+npm test
+```
 
-Antes do push: `npm run typecheck`, `npm run build`, validar JSON, `python -m py_compile ia-python/main.py`, testar cadastro/login, consultar `/api/me`, `/api/atividades`, responder questão, revisar XP, testar dica IA e evento n8n, e conferir responsividade. A publicação no GitHub/Render só deve ser considerada concluída depois dos testes e do push efetivo.
+```bash
+cd ia-python
+pip install -r requirements.txt -r requirements-dev.txt
+python -m unittest test_main -v
+python -m py_compile main.py
+```
 
-Consulte também `docs/` para os guias detalhados.
+Nesta revisão passaram **22 testes Node/PostgreSQL e 8 testes Python**. Foram conferidos no navegador o login, mapa, expedição completa, segunda chance após recarregar, resultado, progresso nas trilhas, catálogo sem conteúdo, campos de cadastro, acesso/metas da família e retomada de pares da memória, além do layout de celular. Foram testadas chamadas Node → FastAPI locais. Gemini, serviço de e-mail e workflow n8n de produção ainda dependem de credenciais e homologação externa. Não foi realizado deploy.
+
+O CI executa os testes com PostgreSQL descartável e valida o frontend e os dados. Detalhes e limites em `docs/STATUS-DA-ENTREGA.md` e `docs/release-checklist.md`.

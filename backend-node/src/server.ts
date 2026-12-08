@@ -2,483 +2,141 @@ import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'node:path';
-import fs from 'node:fs';
-import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { atividades } from './data/store';
-import { registrarRotasAtividades } from './routes/atividades';
+import { atividades, PROJECT_ROOT, publicActivity } from './data/store';
+import { HttpError, curriculum, experiences, fail, selectActivities } from './learning';
+import { installLearning } from './sessions';
+import { authUser, installSecurity, setSession } from './security';
+import { installAccounts, profile, profileColumns } from './accounts';
 
-const PROJECT_ROOT = path.resolve(__dirname, '../..');
 dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
-
-const app = express();
-const PORT = Number(process.env.PORT || 3000);
-const FRONTEND_DIR = path.join(PROJECT_ROOT, 'frontend');
-const AI_SERVICE_URL_RAW = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000';
-const AI_SERVICE_URL = AI_SERVICE_URL_RAW.includes('://') ? AI_SERVICE_URL_RAW : `http://${AI_SERVICE_URL_RAW}`;
-const AI_SERVICE_TOKEN = process.env.AI_SERVICE_TOKEN || '';
-const N8N_WEBHOOK_URL = process.env.N8N_WEBHOOK_URL || '';
-const N8N_WEBHOOK_TOKEN = process.env.N8N_WEBHOOK_TOKEN || '';
-const BNCC_API_BASE = 'https://api.bncc.dev/v1';
-const pool = process.env.DATABASE_URL
-  ? new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined
-    })
-  : null;
-const JWT_SECRET = process.env.JWT_SECRET || '';
-function authUser(req: Request): any {
-  const raw = req.headers.authorization || '';
-  if (!raw.startsWith('Bearer ') || !JWT_SECRET) return null;
-  try {
-    return jwt.verify(raw.slice(7), JWT_SECRET);
-  } catch {
-    return null;
-  }
-}
-function requireDatabase(res: Response): boolean {
-  if (!pool) {
-    sendError(res, 503, 'Banco PostgreSQL não configurado. Defina DATABASE_URL antes de cadastrar contas.');
-    return false;
-  }
-  if (!JWT_SECRET) {
-    sendError(res, 503, 'JWT_SECRET não configurado no ambiente.');
-    return false;
-  }
-  return true;
-}
-
+export const app = express();
+export const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 5000, ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: true } : undefined }) : null;
+const secret = process.env.JWT_SECRET || '';
+const rawAiUrl = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000';
+const aiUrl = (rawAiUrl.includes('://') ? rawAiUrl : `http://${rawAiUrl}`).replace(/\/+$/, '');
+if (process.env.REQUIRE_EMAIL_VERIFICATION === 'true' && (!process.env.MAIL_WEBHOOK_URL || !process.env.MAIL_WEBHOOK_TOKEN || !process.env.APP_URL)) throw new Error('Verificação obrigatória exige APP_URL e serviço de e-mail configurado.');
 app.disable('x-powered-by');
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((item) => item.trim()) : false
-  })
-);
+installSecurity(app, pool, secret);
+app.use(cors({ credentials: true, origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()) : false }));
 app.use(express.json({ limit: '100kb' }));
-app.use(express.static(FRONTEND_DIR, { extensions: ['html'] }));
-
-function sendError(res: Response, status: number, message: string) {
-  return res.status(status).json({ erro: message });
+installAccounts(app, pool, secret);
+installLearning(app, pool, authUser);
+const route = (fn: (req: Request, res: Response) => Promise<unknown>, role: 'student' | 'parent' = 'student') =>
+  (req: Request, res: Response, next: NextFunction) => {
+    const user = authUser(req);
+    if (!user || user.role !== role) return res.status(401).json({ erro: role === 'student' ? 'Entre novamente como estudante.' : 'Entre como responsável para continuar.' });
+    if (!pool) return res.status(503).json({ erro: 'Banco PostgreSQL não configurado.' });
+    Promise.resolve(fn(req, res)).catch(next);
+  };
+const studentProfile = async (id: string) => {
+  const q = await pool!.query(`SELECT ${profileColumns} FROM students WHERE id=$1`, [id]);
+  if (!q.rowCount) fail(404, 'Conta não encontrada.');
+  return q.rows[0];
+};
+async function postAi(endpoint: string, payload: unknown) {
+  const response = await fetch(`${aiUrl}${endpoint}`, { method: 'POST', signal: AbortSignal.timeout(18000),
+    headers: { 'Content-Type': 'application/json', 'X-Service-Token': process.env.AI_SERVICE_TOKEN || '' }, body: JSON.stringify(payload) });
+  if (!response.ok) throw new Error('Serviço IA indisponível.');
+  return await response.json() as Record<string, unknown>;
 }
-
-function normalizeServiceUrl(url: string): string {
-  return url.replace(/\/+$/, '');
-}
-
-async function postToAiService<T>(endpoint: string, payload: unknown): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (AI_SERVICE_TOKEN) headers['X-Service-Token'] = AI_SERVICE_TOKEN;
-  const response = await fetch(`${normalizeServiceUrl(AI_SERVICE_URL)}${endpoint}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(18000)
-  });
-  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!response.ok) {
-    const detail = typeof body.detail === 'string' ? body.detail : 'Serviço de IA indisponível.';
-    throw new Error(detail);
-  }
-  return body as T;
-}
-
 app.get('/api/saude', async (_req, res) => {
-  let iaServiceAtivo = false;
-  try {
-    const response = await fetch(`${normalizeServiceUrl(AI_SERVICE_URL)}/health`, {
-      signal: AbortSignal.timeout(1800)
-    });
-    iaServiceAtivo = response.ok;
-  } catch {
-    iaServiceAtivo = false;
-  }
-  res.json({
-    status: 'ok',
-    projeto: 'GIEducation',
-    atividadesDisponiveis: atividades.length,
-    servicoIaConfigurado: Boolean(AI_SERVICE_URL),
-    iaServiceAtivo,
-    n8nConfigurado: Boolean(N8N_WEBHOOK_URL),
-    bncc: BNCC_API_BASE
-  });
+  let bancoAtivo = false, iaServiceAtivo = false;
+  await Promise.all([
+    pool?.query('SELECT s.auth_version,l.state,m.activity_id FROM students s LEFT JOIN learning_sessions l ON l.student_id=s.id LEFT JOIN student_mastery m ON m.student_id=s.id LIMIT 0').then(() => { bancoAtivo = true; }).catch(() => undefined),
+    fetch(`${aiUrl}/health`, { signal: AbortSignal.timeout(1800) }).then(r => { iaServiceAtivo = r.ok; }).catch(() => undefined)
+  ]);
+  return res.status(bancoAtivo ? 200 : 503).json({ status: bancoAtivo ? 'ok' : 'degradado', projeto: 'GIEducation', bancoAtivo,
+    atividadesDisponiveis: atividades.length, iaServiceAtivo, n8nConfigurado: Boolean(process.env.N8N_WEBHOOK_URL), emailConfigurado: Boolean(process.env.MAIL_WEBHOOK_URL) });
 });
-
-app.post('/api/auth/register', async (req: Request, res: Response) => {
-  if (!requireDatabase(res)) return;
-  const {
-    nome,
-    email,
-    senha,
-    ano,
-    redeclasse,
-    cidade,
-    materias,
-    responsavelNome,
-    responsavelEmail,
-    responsavelSenha,
-    consentimento
-  } = req.body || {};
-  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
-  const grade = Number(ano);
-  if (
-    typeof nome !== 'string' ||
-    nome.trim().length < 3 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) ||
-    typeof senha !== 'string' ||
-    senha.length < 8 ||
-    !Number.isInteger(grade) ||
-    grade < 1 ||
-    grade > 9
-  )
-    return sendError(res, 400, 'Confira nome, e-mail, senha e ano escolar (1º ao 9º).');
-  const minor = grade <= 5;
-  if (
-    minor &&
-    (!consentimento ||
-      !responsavelNome?.trim() ||
-      typeof responsavelSenha !== 'string' ||
-      responsavelSenha.length < 8 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(responsavelEmail || '')))
-  )
-    return sendError(
-      res,
-      400,
-      'Para alunos do 1º ao 5º ano, informe e-mail e nome do responsável e confirme a autorização.'
-    );
-  try {
-    const hash = await bcrypt.hash(senha, 12);
-    const guardianHash = minor ? await bcrypt.hash(responsavelSenha, 12) : null;
-    const client = await pool!.connect();
-    try {
-      await client.query('BEGIN');
-      const created = await client.query(
-        `INSERT INTO students (id, display_name, email, password_hash, school_year, grade, school_network, city, subjects, guardian_name, guardian_email, guardian_password_hash, guardian_consent) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id,display_name,email,grade,school_year,subjects,xp_total,xp_week,level,weekly_xp_goal,family_goal`,
-        [
-          randomUUID(),
-          nome.trim(),
-          cleanEmail,
-          hash,
-          `${grade}º Ano`,
-          grade,
-          redeclasse === 'privada' ? 'privada' : 'publica',
-          cidade || null,
-          Array.isArray(materias) ? materias : [],
-          minor ? responsavelNome.trim() : null,
-          minor ? String(responsavelEmail).trim().toLowerCase() : null,
-          guardianHash,
-          minor
-        ]
-      );
-      await client.query('COMMIT');
-      const student = created.rows[0];
-      const token = jwt.sign({ sub: student.id, role: 'student' }, JWT_SECRET, { expiresIn: '7d' });
-      return res
-        .status(201)
-        .json({
-          token,
-          aluno: {
-            id: student.id,
-            nome: student.display_name,
-            email: student.email,
-            ano: student.grade,
-            serie: student.school_year,
-            materias: student.subjects,
-            xpTotal: student.xp_total,
-            xpSemana: student.xp_week,
-            nivel: student.level,
-            metaXpSemanal: student.weekly_xp_goal,
-            metaFamiliar: student.family_goal
-          }
-        });
-    } catch (error: any) {
-      await client.query('ROLLBACK');
-      if (error.code === '23505') return sendError(res, 409, 'Este e-mail já possui cadastro. Entre na sua conta.');
-      throw error;
-    } finally {
-      client.release();
-    }
-  } catch (error) {
-    console.error('Cadastro:', error);
-    return sendError(res, 500, 'Não foi possível criar a conta. Confira a conexão com o banco.');
-  }
-});
-app.post('/api/auth/login', async (req: Request, res: Response) => {
-  if (!requireDatabase(res)) return;
-  const email = String(req.body?.email || '')
-      .trim()
-      .toLowerCase(),
-    senha = String(req.body?.senha || req.body?.password || '');
-  try {
-    const q = await pool!.query(
-      `SELECT id,display_name,email,password_hash,grade,school_year,subjects,xp_total,COALESCE((SELECT SUM(xp_earned) FROM activity_attempts WHERE student_id=students.id AND attempted_at >= date_trunc('week',NOW())),0)::int AS xp_week,level,weekly_xp_goal,family_goal FROM students WHERE email=$1`,
-      [email]
-    );
-    const row = q.rows[0];
-    if (!row || !(await bcrypt.compare(senha, row.password_hash)))
-      return sendError(res, 401, 'E-mail ou senha incorretos.');
-    const token = jwt.sign({ sub: row.id, role: 'student' }, JWT_SECRET, { expiresIn: '7d' });
-    return res.json({
-      token,
-      aluno: {
-        id: row.id,
-        nome: row.display_name,
-        email: row.email,
-        ano: row.grade,
-        serie: row.school_year,
-        materias: row.subjects,
-        xpTotal: row.xp_total,
-        xpSemana: row.xp_week,
-        nivel: row.level,
-        metaXpSemanal: row.weekly_xp_goal,
-        metaFamiliar: row.family_goal
-      }
-    });
-  } catch (e) {
-    console.error(e);
-    return sendError(res, 500, 'Falha ao autenticar.');
-  }
-});
-app.get('/api/me', async (req: Request, res: Response) => {
-  if (!requireDatabase(res)) return;
-  const u = authUser(req);
-  if (!u?.sub) return sendError(res, 401, 'Sessão expirada. Entre novamente.');
-  try {
-    const q = await pool!.query(
-      `SELECT id,display_name,email,grade,school_year,subjects,xp_total,COALESCE((SELECT SUM(xp_earned) FROM activity_attempts WHERE student_id=students.id AND attempted_at >= date_trunc('week',NOW())),0)::int AS xp_week,level,weekly_xp_goal,family_goal,guardian_email FROM students WHERE id=$1`,
-      [u.sub]
-    );
-    if (!q.rowCount) return sendError(res, 404, 'Conta não encontrada.');
+app.get('/api/me', route(async (req, res) => res.json({ aluno: profile(await studentProfile(authUser(req)!.sub)) })));
+app.get('/api/estado', route(async (req, res) => {
+  const id = authUser(req)!.sub;
+  const [student, attempts, totals] = await Promise.all([
+    studentProfile(id),
+    pool!.query(`SELECT id,activity_id AS "atividadeId",topic_title AS "tituloAtividade",topic_title AS "topicoTitulo",subject AS materia,school_year AS ano,correct AS acertou,xp_earned AS "xpGanho",attempted_at AS timestamp FROM activity_attempts WHERE student_id=$1 ORDER BY attempted_at DESC LIMIT 100`, [id]),
+    pool!.query(`SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE correct)::int AS correct,ARRAY_AGG(DISTINCT activity_id) AS played FROM activity_attempts WHERE student_id=$1`, [id])
+  ]);
+  const mastery = await pool!.query('SELECT activity_id FROM student_mastery WHERE student_id=$1', [id]);
+  const mastered = new Set(mastery.rows.map(r => r.activity_id)), available = selectActivities(student.grade);
+  const completed = available.filter(a => mastered.has(a.id)).length;
+  const achievements = [
+    { id: 'primeiro-passo', title: 'Primeiro passo', description: 'Registre sua primeira tentativa.', earned: totals.rows[0].total > 0 },
+    { id: 'cinco-conceitos', title: 'Cinco descobertas', description: 'Acerte cinco questões diferentes.', earned: mastered.size >= 5 },
+    { id: 'meta-semanal', title: 'Constância', description: 'Alcance sua meta de XP nesta semana.', earned: Number(student.xp_week) >= student.weekly_xp_goal }
+  ];
+  return res.json({ aluno: profile(student), tentativas: attempts.rows, atividadesConcluidas: [...mastered], atividadesJogadas: totals.rows[0].played || [], resumo: { totalTentativas: totals.rows[0].total, acertos: totals.rows[0].correct,
+    conteudosDisponiveis: available.length, conteudosConcluidos: completed, progresso: available.length ? Math.round(completed / available.length * 100) : 0 }, conquistas: achievements });
+}));
+app.get('/api/catalogo', (_req, res) => res.json({ ...curriculum, cobertura: Array.from({ length: 9 }, (_, i) => ({ ano: i + 1,
+  disciplinas: [...new Set(atividades.filter(a => a.ano === i + 1).map(a => a.materia))].map(materia => ({ materia, total: selectActivities(i + 1, materia).length })) })) }));
+app.get('/api/experiencias', (_req, res) => res.json({ total: experiences.length, experiencias: experiences }));
+app.get('/api/atividades', route(async (req, res) => {
+  const grade = req.query.ano === undefined ? null : Number(req.query.ano);
+  if (grade !== null && (!Number.isInteger(grade) || grade < 1 || grade > 9)) fail(400, 'Ano escolar inválido.');
+  const subject = typeof req.query.materia === 'string' ? req.query.materia : 'Todas';
+  const items = atividades.filter(a => (grade === null || a.ano === grade) && (subject === 'Todas' || a.materia === subject));
+  return res.json({ total: items.length, atividades: items.map(publicActivity) });
+}));
+// Clientes antigos não podem contornar a validação da sessão ou forjar o modo memória.
+app.post('/api/atividades/responder', (_req, res) => res.status(410).json({ erro: 'Prepare uma sessão na Central de Atividades para responder.' }));
+app.post(['/api/memoria/iniciar', '/api/memoria/par'], (_req, res) => res.status(410).json({ erro: 'Abra uma partida no mapa para usar a memória com sessão persistente.' }));
+app.post('/api/pais/meta', route(async (req, res) => {
+  const goal = Number(req.body?.metaXpSemanal), text = req.body?.metaFamiliar;
+  if (!Number.isInteger(goal) || goal < 50 || goal > 5000 || typeof text !== 'string' || !text.trim() || text.length > 180) fail(400, 'Informe um combinado de até 180 caracteres e uma meta inteira entre 50 e 5.000 XP.');
+  await pool!.query('UPDATE students SET family_goal=$2,weekly_xp_goal=$3,updated_at=NOW() WHERE id=$1', [authUser(req)!.sub, text.trim(), goal]);
+  return res.json({ aluno: profile(await studentProfile(authUser(req)!.sub)) });
+}, 'parent'));
+app.post('/api/familia/confirmar', (req, res, next) => {
+  if (!pool || !secret) return res.status(503).json({ erro: 'Banco ou autenticação não configurados.' });
+  (async () => {
+    const b = req.body || {};
+    if (typeof b.senhaResponsavel !== 'string' || Buffer.byteLength(b.senhaResponsavel) > 72) fail(400, 'Confira os dados de acesso.');
+    const q = await pool.query(`SELECT ${profileColumns},guardian_password_hash FROM students WHERE email=$1`, [String(b.emailAluno || '').trim().toLowerCase()]);
     const r = q.rows[0];
-    return res.json({
-      aluno: {
-        id: r.id,
-        nome: r.display_name,
-        email: r.email,
-        ano: r.grade,
-        serie: r.school_year,
-        materias: r.subjects,
-        xpTotal: r.xp_total,
-        xpSemana: r.xp_week,
-        nivel: r.level,
-        metaXpSemanal: r.weekly_xp_goal,
-        metaFamiliar: r.family_goal,
-        temResponsavel: Boolean(r.guardian_email)
-      }
-    });
-  } catch (e) {
-    return sendError(res, 500, 'Falha ao carregar perfil.');
-  }
+    if (!r?.guardian_password_hash || r.guardian_email !== String(b.emailResponsavel || '').trim().toLowerCase() || !await bcrypt.compare(b.senhaResponsavel, r.guardian_password_hash)) fail(403, 'Dados do responsável não conferem.');
+    setSession(res, { sub: r.id, role: 'parent', ver: r.auth_version }, secret);
+    const count = await pool.query('SELECT COUNT(*)::int AS total FROM activity_attempts WHERE student_id=$1', [r.id]);
+    return res.json({ authenticated: true, aluno: profile(r), tentativas: count.rows[0].total });
+  })().catch(next);
 });
-app.get('/api/estado', async (req: Request, res: Response) => {
-  if (!requireDatabase(res)) return;
-  const auth = authUser(req);
-  if (!auth?.sub) return sendError(res, 401, 'Entre novamente.');
-  try {
-    const [student, attempts] = await Promise.all([
-      pool!.query(
-        `SELECT display_name,email,grade,school_year,subjects,xp_total,COALESCE((SELECT SUM(xp_earned) FROM activity_attempts WHERE student_id=students.id AND attempted_at >= date_trunc('week',NOW())),0)::int AS xp_week,level,weekly_xp_goal,family_goal FROM students WHERE id=$1`,
-        [auth.sub]
-      ),
-      pool!.query(
-        'SELECT id,activity_id AS "atividadeId",topic_title AS "tituloAtividade",topic_title AS "topicoTitulo",subject AS materia,school_year AS ano,correct AS acertou,xp_earned AS "xpGanho",attempted_at AS timestamp FROM activity_attempts WHERE student_id=$1 ORDER BY attempted_at DESC LIMIT 100',
-        [auth.sub]
-      )
-    ]);
-    if (!student.rowCount) return sendError(res, 404, 'Conta não encontrada.');
-    const r = student.rows[0];
-    return res.json({
-      aluno: {
-        nome: r.display_name,
-        email: r.email,
-        ano: r.grade,
-        serie: r.school_year,
-        materias: r.subjects,
-        xpTotal: r.xp_total,
-        xpSemana: r.xp_week,
-        nivel: r.level,
-        metaXpSemanal: r.weekly_xp_goal,
-        metaFamiliar: r.family_goal
-      },
-      tentativas: attempts.rows
-    });
-  } catch (error) {
-    console.error('Estado:', error);
-    return sendError(res, 500, 'Falha ao carregar o painel.');
-  }
-});
-registrarRotasAtividades(app, {
-  pool,
-  authUser,
-  requireDatabase,
-  sendError,
-  n8nUrl: N8N_WEBHOOK_URL,
-  n8nToken: N8N_WEBHOOK_TOKEN
-});
-app.post('/api/pais/meta', async (req: Request, res: Response) => {
-  if (!requireDatabase(res)) return;
-  const auth = authUser(req);
-  if (!auth?.sub || !['student', 'parent'].includes(auth.role)) return sendError(res, 401, 'Entre novamente.');
-  const goal = Number(req.body?.metaXpSemanal),
-    familyGoal = String(req.body?.metaFamiliar || '')
-      .trim()
-      .slice(0, 180);
-  if (!familyGoal || !Number.isFinite(goal) || goal < 50 || goal > 5000)
-    return sendError(res, 400, 'Informe um combinado e uma meta entre 50 e 5.000 XP.');
-  try {
-    const q = await pool!.query(
-      'UPDATE students SET family_goal=$2,weekly_xp_goal=$3,updated_at=NOW() WHERE id=$1 RETURNING xp_week,family_goal,weekly_xp_goal',
-      [auth.sub, familyGoal, Math.round(goal)]
-    );
-    return res.json({
-      aluno: {
-        xpSemana: q.rows[0].xp_week,
-        metaFamiliar: q.rows[0].family_goal,
-        metaXpSemanal: q.rows[0].weekly_xp_goal
-      }
-    });
-  } catch (error) {
-    console.error(error);
-    return sendError(res, 500, 'Não foi possível salvar a meta.');
-  }
-});
-app.post('/api/ia/diagnostico', async (req: Request, res: Response) => {
-  const auth = authUser(req);
-  if (!auth?.sub) return sendError(res, 401, 'Entre novamente.');
-  if (!pool) return sendError(res, 503, 'Banco PostgreSQL não configurado.');
-  try {
-    const [student, attempts] = await Promise.all([
-      pool.query('SELECT grade,school_year FROM students WHERE id=$1', [auth.sub]),
-      pool.query(
-        'SELECT activity_id AS "atividadeId",topic_title AS "topicoTitulo",subject AS materia,school_year AS ano,correct AS acertou,xp_earned AS "xpGanho" FROM activity_attempts WHERE student_id=$1 ORDER BY attempted_at DESC LIMIT 100',
-        [auth.sub]
-      )
-    ]);
-    if (!student.rowCount) return sendError(res, 404, 'Estudante não encontrado.');
-    const result = await postToAiService<Record<string, unknown>>('/ia/diagnostico', {
-      aluno: { serie: student.rows[0].school_year || `${student.rows[0].grade}º ano` },
-      tentativas: attempts.rows
-    });
-    return res.json(result);
-  } catch (error) {
-    console.error('Diagnóstico:', error);
-    return sendError(res, 503, 'Serviço de diagnóstico indisponível.');
-  }
-});
-app.get('/api/catalogo', (_req, res) => {
-  const catalogPath = path.join(PROJECT_ROOT, 'data', 'catalogo-curricular.json');
-  try {
-    return res.json(JSON.parse(fs.readFileSync(catalogPath, 'utf8')));
-  } catch {
-    return sendError(res, 500, 'Não foi possível carregar o catálogo curricular.');
-  }
-});
-app.get('/api/experiencias', (_req, res) => {
-  const experiencesPath = path.join(PROJECT_ROOT, 'data', 'experiencias.json');
-  try {
-    const experiencias = JSON.parse(fs.readFileSync(experiencesPath, 'utf8'));
-    return res.json({ total: experiencias.length, experiencias });
-  } catch {
-    return sendError(res, 500, 'Não foi possível carregar as experiências.');
-  }
-});
-app.post('/api/perfil/diagnostico', async (req: Request, res: Response) => {
-  if (!pool) return sendError(res, 503, 'Banco não configurado.');
-  const u = authUser(req);
-  if (!u?.sub) return sendError(res, 401, 'Entre novamente.');
-  const answers = Array.isArray(req.body?.respostas) ? req.body.respostas.slice(0, 10) : [];
-  try {
-    await pool.query('UPDATE students SET diagnostic_answers=$2, diagnostic_completed_at=NOW() WHERE id=$1', [
-      u.sub,
-      JSON.stringify(answers)
-    ]);
-    return res.json({ ok: true });
-  } catch (e) {
-    return sendError(res, 500, 'Não foi possível salvar o diagnóstico.');
-  }
-});
-app.post('/api/familia/confirmar', async (req: Request, res: Response) => {
-  if (!pool || !JWT_SECRET) return sendError(res, 503, 'Banco ou autenticação não configurados.');
-  const emailAluno = String(req.body?.emailAluno || '')
-      .trim()
-      .toLowerCase(),
-    email = String(req.body?.emailResponsavel || '')
-      .trim()
-      .toLowerCase(),
-    senha = String(req.body?.senhaResponsavel || '');
-  try {
-    const q = await pool.query(
-      'SELECT id,display_name,grade,guardian_email,guardian_password_hash,family_goal,weekly_xp_goal,xp_total FROM students WHERE email=$1',
-      [emailAluno]
-    );
-    const r = q.rows[0];
-    if (
-      !r ||
-      !r.guardian_email ||
-      email !== r.guardian_email ||
-      !r.guardian_password_hash ||
-      !(await bcrypt.compare(senha, r.guardian_password_hash))
-    )
-      return sendError(res, 403, 'Dados do responsável não conferem.');
-    const t = await pool.query('SELECT COUNT(*)::int AS total FROM activity_attempts WHERE student_id=$1', [r.id]);
-    const token = jwt.sign({ sub: r.id, role: 'parent' }, JWT_SECRET, { expiresIn: '2h' });
-    return res.json({
-      token,
-      aluno: {
-        nome: r.display_name,
-        ano: r.grade,
-        metaFamiliar: r.family_goal,
-        metaXpSemanal: r.weekly_xp_goal,
-        xpTotal: r.xp_total
-      },
-      tentativas: t.rows[0].total
-    });
-  } catch (e) {
-    return sendError(res, 500, 'Não foi possível abrir o acompanhamento.');
-  }
-});
-
-app.post('/api/ia/dica', async (req: Request, res: Response) => {
-  const auth = authUser(req);
-  if (!auth?.sub || auth.role !== 'student') return sendError(res, 401, 'Entre novamente como estudante.');
-  const disciplina = String(req.body?.disciplina || '').slice(0, 80);
-  const enunciado = String(req.body?.enunciado || '').slice(0, 500);
-  const respostaAluno = String(req.body?.resposta_aluno || req.body?.respostaAluno || '').slice(0, 500);
-  const explicacaoBase = String(req.body?.explicacao_base || req.body?.explicacaoBase || '').slice(0, 500);
-  if (!disciplina || !enunciado || !respostaAluno || !explicacaoBase)
-    return sendError(res, 400, 'Contexto pedagógico incompleto para solicitar uma dica.');
-  try {
-    const result = await postToAiService<{ dica?: string; ia_usada?: boolean; modelo?: string }>('/ia/dica', {
-      disciplina,
-      enunciado,
-      resposta_aluno: respostaAluno,
-      explicacao_base: explicacaoBase
-    });
-    return res.json(result);
-  } catch (error) {
-    console.error('Navi/IA:', error);
-    return sendError(
-      res,
-      503,
-      'O Navi está temporariamente indisponível. Consulte a explicação da questão e tente novamente.'
-    );
-  }
-});
-app.post('/api/ia/apoio', (_req: Request, res: Response) =>
-  sendError(res, 410, 'Atualize o cliente para usar /api/ia/dica com o contexto da questão.')
-);
+app.get('/api/familia/me', route(async (req, res) => {
+  const r = await studentProfile(authUser(req)!.sub);
+  const count = await pool!.query('SELECT COUNT(*)::int AS total FROM activity_attempts WHERE student_id=$1', [r.id]);
+  return res.json({ aluno: profile(r), tentativas: count.rows[0].total });
+}, 'parent'));
+app.post('/api/ia/dica', route(async (req, res) => {
+  const activity = atividades.find(a => a.id === req.body?.atividadeId);
+  if (!activity) fail(400, 'Informe uma questão cadastrada para receber uma dica.');
+  const answer = String(req.body?.resposta || '').slice(0, 1);
+  const context = { disciplina: activity.materia, enunciado: activity.enunciado, resposta_aluno: answer && Object.hasOwn(activity.opcoes, answer) ? `Alternativa ${answer}` : 'Quero compreender o conceito', explicacao_base: activity.dicaMelhoria };
+  try { return res.json(await postAi('/ia/dica', context)); }
+  catch { return res.json({ dica: activity.dicaMelhoria, ia_usada: false, modelo: null }); }
+}));
+app.post('/api/ia/diagnostico', route(async (req, res) => {
+  const r = await studentProfile(authUser(req)!.sub);
+  const q = await pool!.query(`SELECT topic_title AS "topicoTitulo",subject AS materia,correct AS acertou FROM activity_attempts WHERE student_id=$1 ORDER BY attempted_at DESC LIMIT 100`, [r.id]);
+  try { return res.json(await postAi('/ia/diagnostico', { aluno: { serie: r.school_year }, tentativas: q.rows })); }
+  catch { fail(503, 'Serviço de diagnóstico indisponível. Seu progresso continua salvo.'); }
+}));
+app.post('/api/perfil/diagnostico', route(async (req, res) => {
+  const answers = req.body?.respostas;
+  if (!Array.isArray(answers) || answers.length > 10 || answers.some(a => typeof a !== 'string' || a.length > 200)) fail(400, 'Respostas de diagnóstico inválidas.');
+  await pool!.query('UPDATE students SET diagnostic_answers=$2,diagnostic_completed_at=NOW() WHERE id=$1', [authUser(req)!.sub, JSON.stringify(answers)]);
+  return res.json({ ok: true });
+}));
+app.use('/api', (_req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 app.get('/health', (_req, res) => res.redirect('/api/saude'));
-app.get('/', (_req, res) => res.sendFile(path.join(FRONTEND_DIR, 'index.html')));
-
-app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  console.error('Erro não tratado na API:', error);
-  return res.status(500).json({ erro: 'Ocorreu um erro interno no servidor.' });
+app.use(express.static(path.join(PROJECT_ROOT, 'frontend'), { extensions: ['html'] }));
+app.use((error: any, _req: Request, res: Response, _next: NextFunction) => {
+  const status = error instanceof HttpError ? error.status : error.type === 'entity.parse.failed' ? 400 : error.type === 'entity.too.large' ? 413 : 500;
+  if (status === 500) console.error('Falha interna na API:', error.code || error.name || 'erro');
+  return res.status(status).json({ erro: error instanceof HttpError ? error.message : status === 400 ? 'JSON inválido.' : status === 413 ? 'Solicitação muito grande.' : 'Não foi possível concluir a solicitação. Tente novamente.' });
 });
-
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🎓 GIEducation disponível na porta ${PORT}`);
-  console.log(`📚 ${atividades.length} atividades carregadas`);
-  console.log(`🐍 Serviço Python: ${AI_SERVICE_URL}`);
-  console.log(`🔁 N8N: ${N8N_WEBHOOK_URL ? 'configurado' : 'não configurado — eventos seguem localmente'}`);
-});
+if (require.main === module) {
+  const server = app.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log(`GIEducation na porta ${process.env.PORT || 3000} — ${atividades.length} questões carregadas.`));
+  const shutdown = () => server.close(() => { void pool?.end().finally(() => process.exit(0)); if (!pool) process.exit(0); });
+  process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
+}

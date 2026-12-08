@@ -1,218 +1,49 @@
 (() => {
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const subjects = {
-    iniciais: [
-      'Língua Portuguesa',
-      'Matemática',
-      'Ciências',
-      'História',
-      'Geografia',
-      'Arte',
-      'Educação Física',
-      'Ensino Religioso'
-    ],
-    finais: [
-      'Língua Portuguesa',
-      'Matemática',
-      'Ciências',
-      'História',
-      'Geografia',
-      'Arte',
-      'Educação Física',
-      'Ensino Religioso',
-      'Língua Inglesa',
-      'Projetos de Vida'
-    ]
-  };
-  const grades = { iniciais: [1, 2, 3, 4, 5], finais: [6, 7, 8, 9] };
-  let user = GIE.read('gie_user', {}) || {};
-  let grade = Number(user.ano || user.grade || 5);
-  let stage = grade <= 5 ? 'iniciais' : 'finais';
-  const setOptions = (select, values, selected) => {
-    if (!select) return;
-    select.innerHTML = values
-      .map((v) => `<option value="${String(v).replaceAll('"', '&quot;')}">${v}</option>`)
-      .join('');
-    if (selected !== undefined && values.includes(selected)) select.value = selected;
-  };
-  async function getProfile() {
-    if (!sessionStorage.getItem('gie_token')) {
-      location.href = 'index.html';
-      return null;
-    }
-    try {
-      const r = await GIE.request('/api/me');
-      if (r.aluno) {
-        user = r.aluno;
-        grade = Number(user.ano || user.grade || 5);
-        stage = grade <= 5 ? 'iniciais' : 'finais';
-        GIE.write('gie_user', r.aluno);
-        return r.aluno;
-      }
-    } catch (e) {
-      if (e.message.includes('401') || e.message.toLowerCase().includes('sessão')) {
-        sessionStorage.removeItem('gie_token');
-        location.href = 'index.html';
-        return null;
-      }
-    }
-    return user;
-  }
-  function renderTracks() {
-    const container = $('#track-grid');
-    if (!container) return;
-    const activeStage = grade <= 5 ? 'Anos iniciais' : 'Anos finais';
-    $('#path-title').textContent = `Trilhas para o ${grade}º ano`;
-    $('#path-copy').textContent =
-      `Seu cadastro indica ${activeStage.toLowerCase()}. Você pode explorar outras etapas, mas estas são suas recomendações iniciais.`;
-    const tracks = [
-      ['Matemática em Ação', 'Matemática', 'Raciocínio, números, medidas e resolução de problemas.', '∑', 'math'],
-      [
-        'Clube dos Leitores',
-        'Língua Portuguesa',
-        'Leitura, interpretação, oralidade e produção textual.',
-        'Aa',
-        'read'
-      ],
-      [
-        'Laboratório de Descobertas',
-        'Ciências',
-        'Observe fenômenos, investigue e construa explicações.',
-        '⚗',
-        'science'
-      ],
-      ['Memórias e Sociedades', 'História', 'Pessoas, tempos, culturas e transformações.', '⌛', 'history'],
-      ['Exploradores do Espaço', 'Geografia', 'Paisagens, mapas, território e relações espaciais.', '◎', 'geo'],
-      [
-        'Expressões e Movimento',
-        'Arte e Educação Física',
-        'Criação, expressão, corpo e práticas culturais.',
-        '✦',
-        'arts'
-      ]
-    ];
-    container.innerHTML = tracks
-      .map(
-        (t) =>
-          `<article class="cartao"><h3>${t[0]}</h3><strong>${t[1]}</strong><p>${t[2]}</p><a class="botao botao-claro" href="catalogo.html?disciplina=${encodeURIComponent(t[1])}">Explorar trilha</a></article>`
-      )
-      .join('');
-  }
-  async function renderCatalog() {
-    const stageEl = $('#catalog-stage'),
-      gradeEl = $('#catalog-grade'),
-      subjectEl = $('#catalog-subject'),
-      grid = $('#subject-grid');
-    if (!grid) return;
-    const query = new URLSearchParams(location.search);
-    const requestedSubject = query.get('disciplina');
-    const fillGrades = () =>
-      setOptions(
-        gradeEl,
-        grades[stageEl.value].map((n) => `${n}º ano`),
-        `${grade}º ano`
-      );
-    const fillSubjects = () => {
-      const list = subjects[stageEl.value];
-      setOptions(
-        subjectEl,
-        ['Todas as disciplinas', ...list, ...(stageEl.value === 'finais' ? ['Projetos de Vida'] : [])],
-        requestedSubject || 'Todas as disciplinas'
-      );
+  const $ = s => document.querySelector(s), esc = GIE.escapeHtml;
+  let user, curriculum;
+  const grades = { iniciais: [1,2,3,4,5], finais: [6,7,8,9] }, stageFor = grade => grade <= 5 ? 'iniciais' : 'finais';
+  const subjects = stage => curriculum[stage === 'iniciais' ? 'anosIniciais' : 'anosFinais'].disciplinas;
+  const options = (select, entries, selected) => select.replaceChildren(...entries.map(entry => { const [value, text] = Array.isArray(entry) ? entry : [entry, entry]; return new Option(text, value, false, String(value) === String(selected)); }));
+  async function renderTracks() {
+    const grid = $('#track-grid'); if (!grid) return;
+    const selector = document.createElement('select'); selector.id = 'track-year'; selector.setAttribute('aria-label', 'Ano das trilhas');
+    options(selector, Array.from({ length: 9 }, (_, i) => [i + 1, `${i + 1}º ano`]), user.ano); $('#path-copy').after(selector);
+    let sequence = 0;
+    const render = async () => {
+      const serial = ++sequence, grade = Number(selector.value); $('#path-title').textContent = `Percursos do ${grade}º ano`; $('#path-copy').textContent = 'Cada etapa corresponde a um conceito. Seu progresso é salvo quando você acerta uma fase.'; grid.textContent = 'Carregando seus percursos...';
+      try { const result = await GIE.request(`/api/trilhas?ano=${grade}`); if (serial !== sequence) return;
+        grid.innerHTML = result.trilhas.map(track => `<article class="cartao"><h2>${esc(track.title)}</h2><strong>${esc(track.subject)}</strong><p>${track.completed} de ${track.total} conceitos concluídos</p><progress max="${track.total}" value="${track.completed}" aria-label="Progresso em ${esc(track.title)}"></progress><ol class="etapas-trilha">${track.steps.map(step => `<li><strong>${step.completed ? '✓ ' : ''}${esc(step.title)}</strong><small>${esc(step.concept)}</small></li>`).join('')}</ol><a class="botao botao-claro" href="atividades.html?ano=${grade}&materia=${encodeURIComponent(track.subject)}${track.next ? '&fase=' + encodeURIComponent(track.next) : ''}">${track.next ? 'Continuar percurso' : 'Revisar percurso'}</a></article>`).join('') || '<article class="cartao"><h2>Novos percursos em preparação</h2><p>Este ano ainda aguarda questões revisadas. Você pode explorar os componentes no catálogo e praticar com o conteúdo disponível no mapa.</p><a href="catalogo.html">Explorar catálogo</a></article>';
+      } catch (error) { grid.textContent = error.message; }
     };
-    stageEl.value = stage;
-    fillGrades();
-    fillSubjects();
+    selector.addEventListener('change', render); await render();
+  }
+  function renderCatalog() {
+    const grid = $('#subject-grid'); if (!grid) return;
+    const stage = $('#catalog-stage'), grade = $('#catalog-grade'), subject = $('#catalog-subject'), search = $('#catalog-search'), query = new URLSearchParams(location.search);
+    stage.value = stageFor(user.ano); search.value = query.get('q') || '';
+    const fill = () => { options(grade, grades[stage.value].map(n => [n, `${n}º ano`]), user.ano); options(subject, ['Todas as disciplinas', ...subjects(stage.value), ...curriculum.complementares], query.get('disciplina') || 'Todas as disciplinas'); };
     const render = () => {
-      const g = gradeEl.value,
-        subject = subjectEl.value,
-        term = ($('#catalog-search').value || '').toLocaleLowerCase('pt-BR');
-      const items = subjects[stageEl.value]
-        .concat(stageEl.value === 'finais' ? ['Projetos de Vida'] : [])
-        .filter(
-          (s) => (subject === 'Todas as disciplinas' || s === subject) && s.toLocaleLowerCase('pt-BR').includes(term)
-        );
-      $('#catalog-results-title').textContent = `Conteúdos para ${g}`;
-      $('#catalog-count').textContent = `${items.length} componentes nesta visualização`;
-      grid.innerHTML = items
-        .map(
-          (s) =>
-            `<article class="cartao"><h3>${s}</h3><p>${subjectDescription(s)}</p><button class="botao botao-claro" type="button" data-subject-open="${s}">Ver fases</button></article>`
-        )
-        .join('');
-      if (!items.length) grid.innerHTML = '<p class="sobre-ceu">Nenhuma matéria corresponde à pesquisa.</p>';
+      const items = [...subjects(stage.value), ...curriculum.complementares].filter(s => (subject.value === 'Todas as disciplinas' || subject.value === s) && s.toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR')));
+      $('#catalog-results-title').textContent = `Conteúdos para ${grade.value}º ano`; $('#catalog-count').textContent = `${items.length} componentes e percursos`;
+      const coverage = curriculum.cobertura.find(c => c.ano === Number(grade.value));
+      grid.innerHTML = items.map(s => { const total = coverage?.disciplinas.find(d => d.materia === s)?.total || 0;
+        return `<article class="cartao"><h3>${esc(s)}</h3>${curriculum.complementares.includes(s) ? '<strong>Percurso complementar</strong>' : ''}<p>${total ? `${total} fases cadastradas para praticar.` : 'Este componente aguarda um banco de questões revisado.'}</p>${total ? `<a class="botao botao-claro" href="atividades.html?ano=${grade.value}&materia=${encodeURIComponent(s)}">Ver fases</a>` : '<span class="selo">Conteúdo em preparação</span>'}</article>`;
+      }).join('') || '<article class="cartao">Nenhum componente corresponde à pesquisa.</article>';
     };
-    stageEl.addEventListener('change', () => {
-      fillGrades();
-      fillSubjects();
-      render();
-    });
-    gradeEl.addEventListener('change', render);
-    subjectEl.addEventListener('change', render);
-    $('#catalog-search').addEventListener('input', render);
-    grid.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-subject-open]');
-      if (!b) return;
-      const s = b.dataset.subjectOpen;
-      location.href = `atividades.html?ano=${gradeEl.value.match(/\d+/)[0]}&materia=${encodeURIComponent(s)}`;
-    });
-    render();
-  }
-  function subjectDescription(s) {
-    return (
-      {
-        'Língua Portuguesa': 'Leitura, oralidade, análise linguística e produção de textos.',
-        Matemática: 'Números, álgebra, geometria, grandezas, medidas e probabilidade.',
-        Ciências: 'Matéria, energia, vida, evolução, Terra e universo.',
-        História: 'Temporalidades, sujeitos, culturas, sociedades e fontes históricas.',
-        Geografia: 'Espaço geográfico, território, natureza, paisagens e cartografia.',
-        Arte: 'Artes visuais, dança, música, teatro e processos de criação.',
-        'Educação Física': 'Brincadeiras, jogos, esportes, ginásticas, danças e lutas.',
-        'Ensino Religioso': 'Identidades, manifestações, tradições, diversidade e respeito.',
-        'Língua Inglesa': 'Interação, repertório linguístico, leitura e comunicação.',
-        'Projetos de Vida': 'Interesses, planejamento, convivência e desenvolvimento de projetos.'
-      }[s] || 'Conteúdos organizados por objetivos de aprendizagem.'
-    );
+    stage.addEventListener('change', () => { fill(); render(); }); [grade, subject].forEach(el => el.addEventListener('change', render)); search.addEventListener('input', render); fill(); render();
+    const note = document.createElement('p'); note.className = 'painel'; note.textContent = curriculum.observacoes.join(' '); grid.after(note);
   }
   async function renderStatus() {
-    const marca = (id, ok, texto) => {
-      $(id).textContent = texto;
-      $(id).classList.toggle('certo', ok);
-    };
+    const mark = (selector, ok, text) => { const el = $(selector); if (el) { el.textContent = text; el.classList.toggle('certo', ok); } };
+    try { const r = await GIE.request('/api/saude'); $('#apiStatus').textContent = `Servidor e banco respondendo, com ${r.atividadesDisponiveis} fases cadastradas.`; mark('#api-node', true, 'Ativo'); mark('#api-ia', r.iaServiceAtivo, r.iaServiceAtivo ? 'Ativo' : 'Desligado'); mark('#api-n8n', r.n8nConfigurado, r.n8nConfigurado ? 'Configurado' : 'Não configurado'); }
+    catch (error) { $('#apiStatus').textContent = error.message; mark('#api-node', false, 'Indisponível'); }
+  }
+  document.addEventListener('DOMContentLoaded', async () => {
     try {
-      const r = await GIE.request('/api/saude');
-      $('#apiStatus').textContent = `Servidor respondendo, com ${r.atividadesDisponiveis} atividades carregadas.`;
-      marca('#api-node', true, 'Ativo');
-      marca('#api-ia', Boolean(r.iaServiceAtivo), r.iaServiceAtivo ? 'Ativo' : 'Desligado');
-      marca('#api-n8n', Boolean(r.n8nConfigurado), r.n8nConfigurado ? 'Configurado' : 'Não configurado');
-    } catch (error) {
-      $('#apiStatus').textContent = error.message;
-    }
-  }
-  function renderHelp() {
-    const search = $('#help-search');
-    if (!search) return;
-    search.addEventListener('input', () => {
-      const term = search.value.toLocaleLowerCase('pt-BR');
-      $$('.help-card, .help-article').forEach((el) => {
-        el.hidden = !!term && !el.textContent.toLocaleLowerCase('pt-BR').includes(term);
-      });
-    });
-  }
-  async function init() {
-    await getProfile();
-    const nome = user.nome || 'Estudante';
-    const set = (seletor, texto) => {
-      const el = $(seletor);
-      if (el) el.textContent = texto;
-    };
-    set('#header-xp', `${Number(user.xpTotal || 0).toLocaleString('pt-BR')} XP`);
-    set('#header-avatar', nome.charAt(0).toUpperCase());
-    if (document.body.dataset.page === 'trilhas') renderTracks();
-    if (document.body.dataset.page === 'catalogo') renderCatalog();
-    if (document.body.dataset.page === 'ajuda') renderHelp();
-    if (document.body.dataset.page === 'apis') renderStatus();
-  }
-  document.addEventListener('DOMContentLoaded', init);
+      user = await GIE.getStudent(); if ($('#header-xp')) $('#header-xp').textContent = `${user.xpTotal} XP`; if ($('#header-avatar')) $('#header-avatar').textContent = user.nome.charAt(0).toUpperCase();
+      if ($('#subject-grid')) { curriculum = await GIE.request('/api/catalogo'); renderCatalog(); }
+      await renderTracks(); if ($('#apiStatus')) await renderStatus();
+      $('#help-search')?.addEventListener('input', event => { const term = event.target.value.toLocaleLowerCase('pt-BR'); document.querySelectorAll('.help-card,.help-article').forEach(el => { el.hidden = !el.textContent.toLocaleLowerCase('pt-BR').includes(term); }); });
+    } catch (error) { GIE.notify(error.message); }
+  });
 })();

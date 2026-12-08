@@ -1067,3 +1067,7 @@ td {
     height: 220px;
   }
 }
+/* Ajustes de continuidade e acessibilidade, mantendo o tema Arquipélago. */
+.menu{flex-wrap:wrap}.conta-pagina{max-width:680px}.conta-pagina>.marca{margin-bottom:20px}.etapas-trilha{padding-left:24px}.etapas-trilha li{padding:8px 0}.etapas-trilha small{display:block;font-size:14px;color:var(--suave)}progress{width:100%;height:18px;accent-color:var(--verde)}.cartao,.painel{min-width:0;overflow-wrap:anywhere}.cartao .botao{white-space:normal}#optional-guardian{display:flex;align-items:center;gap:10px}#optional-guardian input{width:auto;flex:none}#retomar:empty{display:none}.botao:disabled{opacity:.65}.sessao-erro{margin-top:14px}.passos{flex-wrap:wrap;max-width:65%}.menu a{white-space:nowrap}.numeros{flex-wrap:wrap}@media(max-width:600px){.menu{justify-content:center}.menu a{font-size:14px;padding:8px}.conta-pagina{padding:16px}.passos i{width:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+.respostas.cartas{grid-template-columns:repeat(4,minmax(0,1fr))}.respostas.cartas .carta{min-width:0;overflow-wrap:anywhere}#diagnostic-result:not(:empty){margin-top:16px}@media(max-width:700px){.respostas.cartas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.respostas.cartas .carta{min-height:170px;padding:10px}.respostas.cartas .carta strong{font-size:13px;line-height:1.4}}

@@ -28,3 +28,5 @@ Thumbs.db
 database/prototype-state.json
 database/prototype-state.json.tmp
 n8n_data/
+
+.test-runtime/

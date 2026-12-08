@@ -1,3 +1,5 @@
+Estado atual desta revisão: consulte docs/STATUS-DA-ENTREGA.md e README.md. O texto abaixo é o histórico da entrega anterior.
+
 # GIEducation — relatório técnico da revisão
 
 ## Escopo aplicado nesta revisão

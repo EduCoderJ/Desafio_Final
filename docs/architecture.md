@@ -1,41 +1,38 @@
 # Arquitetura e responsabilidades
 
-## Visão de componentes
-
-```text
-Browser: HTML / CSS / JavaScript
-    | HTTPS + REST + Bearer token
-    v
-Node.js / Express (backend-node)
-    |-- PostgreSQL: students, activity_attempts
-    |-- FastAPI: dicas e diagnóstico
-    |     `-- Gemini: segredo apenas no serviço Python
-    `-- n8n: webhook com evento pedagógico minimizado
+```mermaid
+flowchart TD
+    E[Estudante — Arquipélago] -->|cookie de estudante| N[Express / backend-node]
+    F[Responsável — Família] -->|cookie familiar| N
+    N --> P[(PostgreSQL)]
+    N -->|contexto pedagógico + token interno| A[FastAPI / Navi]
+    A -->|se configurado| G[Gemini]
+    N -->|evento minimizado| W[n8n opcional]
+    N -->|link de uso único| M[Serviço de e-mail configurado]
 ```
 
-## Fonte de verdade
+O Express serve frontend e API no mesmo domínio. O navegador não recebe gabaritos antes de encerrar uma questão e não guarda tokens de autenticação em storage.
 
-- `backend-node/src/server.ts`: API oficial.
-- `backend-node/src/routes/atividades.ts`: atividades, tentativas e jogo da memória (estado de curta duração em memória).
-- `data/atividades.json`: questões atualmente disponíveis.
-- `data/experiencias.json`: catálogo de 20 formatos planejados.
-- `data/catalogo-curricular.json`: metadados de etapas e componentes.
-- `database/schema.sql`: estrutura PostgreSQL.
+## Fontes de verdade
 
-## Separação de domínios
+- `data/atividades.json`: banco curricular disponível, validado ao iniciar.
+- `data/catalogo-curricular.json` e `experiencias.json`: metadados e formatos futuros.
+- `backend-node/src/learning.ts`: regras de seleção, duas tentativas, memória, trilhas e visão pública da sessão.
+- `backend-node/src/sessions.ts`: transações, sessões persistentes e concessão única de XP.
+- `backend-node/src/accounts.ts` e `security.ts`: identidade, cookies, autorização, limites e recuperação.
+- `database/schema.sql`: estudantes, tentativas, sessões, domínio de conceitos, tokens de conta e auditoria.
+- `frontend/js/mundo.js`: cenas das ilhas, com cena padrão para novos IDs.
 
-1. Identidade: cadastro, autenticação e perfil.
-2. Aprendizagem: trilhas, componentes curriculares e filtros.
-3. Avaliação formativa: questões, tentativas, feedback e XP.
-4. Assistência: Navi via FastAPI.
-5. Acompanhamento: família e metas.
-6. Automação: n8n com dados estritamente necessários.
+## Consistência
 
-## Regras essenciais
+Uma partida conserva um retrato das questões. A sessão é bloqueada durante cada operação, e o estudante é bloqueado durante a concessão de XP. As alterações são confirmadas em uma única transação. O UUID da operação permite repetir uma chamada que perdeu a resposta sem duplicar efeitos.
 
-- Ano cadastrado define a recomendação inicial, não a única série consultável.
-- Catálogo e trilhas não são a mesma funcionalidade.
-- Atividade começa somente após configuração e validação da quantidade disponível.
-- Questão individual é registrada após confirmação.
-- O servidor corrige a resposta; o navegador não deve ser a autoridade do gabarito.
-- Falha de IA ou n8n não pode apagar uma resposta já registrada.
+A primeira alternativa errada é registrada, mas não encerra a questão. O segundo erro ou um acerto encerra a fase e libera sua explicação. Estrelas pertencem à partida; XP e domínio pertencem ao estudante. O resumo de domínio permanece quando tentativas antigas são removidas.
+
+A sessão expira em sete dias. O resultado é recuperado pela API e não depende do sessionStorage. O mapa usa o domínio completo dos conceitos; a lista de tentativas recentes é limitada a 100 itens e não determina o progresso total.
+
+## Falhas e limites
+
+Falhas no FastAPI, Gemini ou n8n não desfazem o progresso confirmado. A dica possui fallback de referência. O diagnóstico depende do FastAPI. O evento n8n é enviado uma vez, com timeout; não há outbox ou fila persistente.
+
+O PostgreSQL é obrigatório para contas e aprendizagem. O limitador de requisições é por processo/instância; em múltiplas réplicas ele precisa ser compartilhado. E-mail, hospedagem e provedores externos devem ser configurados e homologados pela instituição.

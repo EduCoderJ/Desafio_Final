@@ -1,45 +1,37 @@
-# Checklist de validação e publicação
+# Validação e publicação
 
-## Antes de testar
-- [ ] `.env` criado localmente e fora do Git.
-- [ ] `DATABASE_URL` válido.
-- [ ] `JWT_SECRET` forte e único.
-- [ ] Schema SQL aplicado.
-- [ ] Backend Node oficial iniciado.
-- [ ] FastAPI iniciado (quando IA for testada).
-- [ ] Workflow n8n ativo e Production URL configurada (quando automação for testada).
+## Confirmado nesta revisão local
 
-## Testes funcionais
-- [ ] Criar conta do 6º ao 9º ano.
-- [ ] Validar o fluxo adicional de responsável para 1º ao 5º ano.
-- [ ] Login com credenciais corretas e incorretas.
-- [ ] Perfil retorna o ano cadastrado.
-- [ ] Minhas Trilhas seleciona etapa automaticamente.
-- [ ] Catálogo permite explorar os nove anos.
-- [ ] Catálogo apresenta componentes por etapa.
-- [ ] Central apresenta 20 formatos e configura quantidade/dificuldade/tempo.
-- [ ] Bloqueia sessão quando não há questões suficientes.
-- [ ] Desafio do Milhão apresenta uma questão por tela.
-- [ ] Resposta é corrigida no servidor.
-- [ ] XP é concedido apenas conforme regra de primeira resposta correta.
-- [ ] Feedback e explicação são apresentados.
-- [ ] Navi recebe contexto e oferece dica sem gabarito.
-- [ ] Resultado e histórico são coerentes.
-- [ ] Área familiar valida as credenciais próprias.
-- [ ] Ajuda e documentação DEV estão navegáveis.
+- [x] Typecheck e build do backend oficial.
+- [x] 22 testes Node com PostgreSQL real e 8 testes Python.
+- [x] Cadastro, entrada e sessão com cookie HttpOnly.
+- [x] Validação de responsável e separação de permissões.
+- [x] Mapa com anos e matérias disponíveis, sem bloquear ilhas pelo cadastro.
+- [x] Expedição completa, segunda chance e gabarito apenas ao encerrar a questão.
+- [x] Concorrência e reenvio sem duplicar tentativas ou XP.
+- [x] Memória validada no servidor, com pares e erros persistidos.
+- [x] Retomada após recarregar e em outro processo do backend.
+- [x] Trilhas e catálogo com progresso e disponibilidade reais.
+- [x] Resultado, estrelas e histórico recuperados do servidor.
+- [x] Retenção em banco de teste sem permitir novo XP para conteúdo já dominado.
+- [x] Recuperação, verificação e expiração de links com serviço de e-mail local de teste.
+- [x] Node → FastAPI local e fallback sem chave Gemini.
+- [x] Webhook n8n validado com receptor local de teste e dados minimizados.
+- [x] Navegação e layout conferidos em desktop e celular.
 
-## Qualidade e segurança
-- [ ] Testar celular, tablet e desktop.
-- [ ] Conferir contraste, teclado e leitores de tela.
-- [ ] CORS restrito.
-- [ ] Sem chaves ou tokens no frontend.
-- [ ] n8n recebe somente dados necessários.
-- [ ] Revisar LGPD, consentimento e autorização de responsáveis.
-- [ ] `npm run typecheck` aprovado.
-- [ ] `npm run build` aprovado.
-- [ ] `python -m py_compile ia-python/main.py` aprovado.
-- [ ] JSONs validados.
-- [ ] CI verde.
-- [ ] Commit revisado.
-- [ ] Push para o repositório correto confirmado.
-- [ ] Deploy testado em homologação.
+## Antes de uma publicação real
+
+- [ ] Aplicar o schema atualizado no banco de destino, com backup.
+- [ ] Configurar HTTPS, JWT_SECRET forte, APP_URL, CORS_ORIGIN e proxy da hospedagem.
+- [ ] Configurar o serviço de e-mail e testar recebimento real, confirmação e recuperação.
+- [ ] Conferir chave/modelo Gemini e testar resposta real na conta da instituição.
+- [ ] Ativar workflow n8n e validar a credencial Header Auth e Production URL reais.
+- [ ] Definir política de retenção, atendimento e exclusão de contas com a instituição.
+- [ ] Validar fluxo de responsáveis, base legal e consentimento antes de cadastrar estudantes reais.
+- [ ] Revisar pedagogicamente conteúdo, habilidades, acessibilidade e adequação ao ano.
+- [ ] Fazer testes com leitores de tela e dispositivos usados pelos estudantes.
+- [ ] Em múltiplas réplicas, substituir o limitador por um contador compartilhado.
+- [ ] Se entrega garantida de eventos for necessária, implementar fila persistente/reenvio n8n.
+- [ ] Revisar diff, confirmar branch, executar CI remoto após push e testar homologação.
+
+Os 16 formatos futuros e a cobertura de outros anos/componentes permanecem no roadmap. Este checklist não declara que eles já foram implementados. Deploy não foi realizado nesta revisão.
