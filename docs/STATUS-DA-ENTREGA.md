@@ -10,18 +10,16 @@ As trilhas mostram etapas e domínio real. O catálogo mostra a disponibilidade 
 
 Contas usam cookies HttpOnly/SameSite, sem JWT em storage do navegador. Foram implementados recuperação de senha, confirmação de e-mail, limites de requisições, proteção de origem, auditoria e manutenção de retenção. A área familiar tem autorização separada e é a única que altera o combinado.
 
-## Evidência de validação local
+## Evidência de validação desta revisão
 
-- Typecheck e compilação TypeScript aprovados.
-- **22 testes Node/PostgreSQL aprovados**, sem ignorados na execução com banco real: concorrência, reenvio, duas tentativas, sigilo do gabarito, pares, autorização, expiração, recuperação/confirmação, reinício do backend e retenção sem repontuar XP.
-- **8 testes Python aprovados**: token interno, limites de contexto, fallback, falha do SDK e resumo das tentativas.
-- Sintaxe JavaScript e JSON conferidos; nenhuma questão ou código BNCC foi acrescentado.
-- Chamadas reais Node → FastAPI local aprovadas para dica e diagnóstico, sem chave Gemini.
-- No navegador: entrada, mapa, expedição completa de cinco questões, segunda chance após recarregar, resultado persistido, progresso nas trilhas, catálogo sem conteúdo, campos de cadastro, acesso e metas familiares persistidas e par de memória preservado após recarregar.
-- Layout conferido em desktop e celular; cartas de memória ajustadas para duas colunas no celular.
-- E-mail e evento n8n testados com endpoints locais de teste, sem enviar mensagens ou dados de estudantes a contas externas.
+- `npm run typecheck`: aprovado.
+- `npm test`: 10 testes aprovados; teste PostgreSQL real ignorado por ausência de `TEST_DATABASE_URL`.
+- `python -m unittest -v` em `ia-python/`: 16 testes aprovados, incluindo `include_reasoning=False`, tratamento de conteúdo vazio, identificação do provedor real, contexto curricular no prompt e bloqueio de código não verificado.
+- Os testes BNCC de Node simulam a API para validar busca por código, filtros de ano/componente, proveniência e fallback sem fonte oficial.
+- Não foram executadas chamadas reais à Groq, sincronização online do catálogo BNCC ou aplicação do schema num PostgreSQL real, pois o ZIP não contém credenciais e este ambiente não dispõe de um serviço PostgreSQL conectado.
+- O frontend foi preservado sem alterações nesta revisão.
 
-Os testes usaram dados fictícios em PostgreSQL isolado. O CI foi atualizado para executar a integração PostgreSQL e os testes Python; a execução remota ainda depende de push.
+A suíte de integração PostgreSQL continua disponível por `TEST_DATABASE_URL` apontando a banco de teste dedicado com nome terminado em `_test`.
 
 ## Conteúdo e escopo que permanecem abertos
 
@@ -32,7 +30,7 @@ Escape e Museu mantêm a mecânica inicial de perguntas contextualizadas. Não s
 ## Dependências de homologação externa
 
 - Configurar serviço de envio e testar recebimento real antes de exigir confirmação de e-mail.
-- Testar Gemini com a chave e modelo disponíveis na conta da instituição.
+- Configurar e testar Groq com a chave e modelo disponíveis; Gemini permanece como alternativa opcional.
 - Ativar e testar o workflow n8n real; o envio atual não tem fila de reenvio automático.
 - Revisar base legal, fluxo de responsáveis, consentimento, canais de atendimento e política de dados com a instituição antes do uso com estudantes reais.
 - Configurar HTTPS, CORS, proxy, backups e retenção na hospedagem. Para múltiplas réplicas, usar limitador compartilhado.

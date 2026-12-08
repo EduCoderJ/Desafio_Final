@@ -11,7 +11,7 @@ A experiência do estudante parte de um mapa de ilhas: cada matéria é um mundo
 - Partidas, segunda chance, pares, estrelas e resultados salvos no PostgreSQL. Recarregar a página ou reiniciar o backend preserva a partida por até sete dias. O mapa oferece a retomada da partida mais recente.
 - Correção idempotente: o reenvio da mesma tentativa não duplica registros, XP ou eventos. O XP de cada questão é concedido uma única vez por estudante, inclusive entre modos diferentes.
 - Trilhas com etapas e progresso por conceito; catálogo com filtros e quantidade real de conteúdo por ano/matéria, incluindo estados sem conteúdo.
-- Início com progresso, meta semanal, histórico, conquistas e orientação de estudo do Navi.
+- Início com progresso, meta semanal, histórico, conquistas e orientação de estudo do Navi. O Navi usa recuperação de referências BNCC por código/texto, ano e componente, com cache local opcional.
 - Área familiar independente para acompanhamento e metas. O estudante não altera o combinado familiar pela API; o responsável não responde atividades como estudante.
 - Recuperação de senha e confirmação de e-mail, mediante configuração do serviço de envio. Links têm prazo, uso único e token armazenado somente como hash. Trocar a senha encerra as sessões anteriores.
 - Limites de requisições, proteção de origem nas escritas do navegador, auditoria de contas e comando de retenção com simulação por padrão.
@@ -44,7 +44,8 @@ Os quatro modos são mecânicas iniciais: Escape e Museu contextualizam o percur
 | `backend-node/src/accounts.ts`, `security.ts` | Contas, cookies, autorização e limites |
 | `backend-node/src/learning.ts`, `sessions.ts` | Regras e persistência das partidas |
 | `database/schema.sql` | Schema e migração reaplicável |
-| `ia-python/main.py` | FastAPI, dicas e resumo pedagógico |
+| `backend-node/src/curriculum.ts` | Recuperação curricular por código/texto, cache e filtros BNCC |
+| `ia-python/main.py` | FastAPI, Groq/Gemini, dicas, Navi fundamentado em referências curriculares e diagnóstico pedagógico |
 
 A pasta legada `server/` e os motores antigos em memória não são usados. Os comandos da raiz delegam ao único backend, `backend-node/`.
 
@@ -53,7 +54,7 @@ A pasta legada `server/` e os motores antigos em memória não são usados. Os c
 Pré-requisitos: Node.js 22, npm, Python 3.12 ou superior e PostgreSQL.
 
 1. Copie `.env.example` para `.env` e configure `DATABASE_URL`, `JWT_SECRET` com pelo menos 32 caracteres aleatórios, `APP_URL`, `CORS_ORIGIN` e os endereços/tokens dos serviços usados.
-2. Crie o banco e aplique `database/schema.sql`, inclusive em instalações anteriores. Faça backup antes de migrar uma instalação com dados reais.
+2. Crie o banco e aplique `database/schema.sql`, inclusive em instalações anteriores. No Windows, use `powershell -ExecutionPolicy Bypass -File .\scripts\setup-postgres-local.ps1`. Faça backup antes de migrar uma instalação com dados reais.
 3. Execute `npm ci --prefix backend-node` e `npm run dev` na raiz.
 4. Para a IA, entre em `ia-python`, crie um ambiente virtual e instale `pip install -r requirements.txt`.
 5. Execute `uvicorn main:app --host 127.0.0.1 --port 8000` no ambiente virtual e abra `http://localhost:3000`.
@@ -90,15 +91,15 @@ A confirmação expira em 24 horas; a recuperação, em 30 minutos. Os links usa
 | POST | `/api/familia/confirmar` | Entrada do responsável |
 | GET | `/api/familia/me` | Acompanhamento autenticado |
 | POST | `/api/pais/meta` | Alterar meta, exclusivo do responsável |
-| POST | `/api/ia/dica`, `/api/ia/diagnostico` | Apoio e resumo pedagógico |
+| POST | `/api/ia/dica`, `/api/ia/diagnostico`, `/api/ia/navi` | Pistas, resumo pedagógico e chat contextual do Navi |
 
 As rotas antigas de resposta direta e memória devolvem `410`. Clientes antigos precisam criar uma sessão. Cada envio de resposta/par usa um `requestId` UUID único, reutilizado no reenvio da mesma operação. Veja os exemplos em `docs/developer-guide.md`.
 
 ## IA e n8n
 
-A chave Gemini fica no Python. O backend monta o contexto a partir da questão cadastrada e descarta textos pessoais arbitrários do cliente. Sem Gemini ou quando ele falha, o FastAPI retorna uma pista de referência. Se o FastAPI estiver indisponível, a rota de dica ainda oferece a dica cadastrada; o diagnóstico informa a indisponibilidade sem perder o progresso.
+A integração de IA fica exclusivamente no serviço Python. Groq é o provedor preferencial (`GROQ_API_KEY` e `GROQ_MODEL`); Gemini permanece como alternativa (`GEMINI_API_KEY` e `GEMINI_MODEL`). O backend Node resolve o contexto da atividade e do histórico usando a sessão autenticada; o navegador nunca recebe a chave nem envia gabarito. Sem provedor configurado ou em caso de falha, o serviço usa respostas de fallback pedagógicas. O Navi flutuante chama `POST /api/ia/navi` no painel e durante as atividades.
 
-O token `AI_SERVICE_TOKEN` deve coincidir nos dois serviços. Em produção ele é obrigatório no FastAPI. O SDK é encerrado após a chamada e usa limite de tempo. `GEMINI_MODEL` continua configurável; acesso ao modelo e resposta real do provedor precisam ser validados com a conta usada na hospedagem.
+O token `AI_SERVICE_TOKEN` deve coincidir nos dois serviços. Em produção ele é obrigatório no FastAPI. Para GPT-OSS 20B, a chamada usa `include_reasoning=false`, `stream=false` e esforço baixo; somente o texto em `message.content` é retornado. O Node recupera até quatro referências BNCC antes da chamada; a fonte padrão é a API aberta bncc.dev, com cache offline gerado por `npm run bncc:sync`. A fonte informa proveniência para materiais oficiais do MEC e licença CC BY 4.0. Sem internet/cache, o Navi identifica explicitamente o contexto de atividade como não verificado e não inventa habilidades; uma validação posterior também bloqueia códigos não presentes nas referências curriculares verificadas. Consulte `docs/CHAT-NAVI-BNCC.md`. A chamada real à Groq ainda precisa ser validada com a chave da sua conta.
 
 Para n8n, importe `n8n/workflow_gieducation.json` e configure Header Auth com `x-gieducation-token`. O evento contém apenas contexto pedagógico e um identificador da operação, sem nome, e-mail ou ID do estudante. Falhas no webhook não desfazem o progresso; a entrega é uma tentativa com timeout, sem fila de reenvio automático. Consulte `n8n/README.md`.
 
@@ -125,6 +126,14 @@ python -m unittest test_main -v
 python -m py_compile main.py
 ```
 
-Nesta revisão passaram **22 testes Node/PostgreSQL e 8 testes Python**. Foram conferidos no navegador o login, mapa, expedição completa, segunda chance após recarregar, resultado, progresso nas trilhas, catálogo sem conteúdo, campos de cadastro, acesso/metas da família e retomada de pares da memória, além do layout de celular. Foram testadas chamadas Node → FastAPI locais. Gemini, serviço de e-mail e workflow n8n de produção ainda dependem de credenciais e homologação externa. Não foi realizado deploy.
+Na revisão deste ZIP, `npm run typecheck` passou e `npm test` passou com 10 testes aprovados e um teste de integração PostgreSQL ignorado porque `TEST_DATABASE_URL` não foi configurada. A suíte Python passou com 16 testes. Os testes BNCC usam respostas simuladas para validar código, filtros, proveniência e fallback; a sincronização real do catálogo requer internet. Não foi possível testar a chamada Groq com sua chave privada nem executar PostgreSQL real neste ambiente. Consulte `docs/RELATORIO-INTEGRACAO-E-VALIDACAO.md` para os limites exatos.
 
 O CI executa os testes com PostgreSQL descartável e valida o frontend e os dados. Detalhes e limites em `docs/STATUS-DA-ENTREGA.md` e `docs/release-checklist.md`.
+
+## Execução local no Windows (PostgreSQL instalado)
+
+Siga o passo a passo atualizado em [`docs/CONFIGURACAO-LOCAL-WINDOWS.md`](docs/CONFIGURACAO-LOCAL-WINDOWS.md). Ele cobre o `.env` na raiz, URL-encoding da senha do PostgreSQL, aplicação do schema, cadastro/login, validação da persistência e inicialização da Groq/Navi. O backend valida a conexão e as tabelas do PostgreSQL antes de abrir a porta HTTP.
+
+## Groq / Navi
+
+Configure `GROQ_API_KEY` no `.env` (obtenha a chave no console da Groq) e mantenha `GROQ_MODEL=openai/gpt-oss-20b` ou outro modelo disponível na sua conta. A chave fica somente no serviço Python. Reinicie o serviço Python depois de salvar o `.env`. Para testar o catálogo completo offline, execute `npm run bncc:sync`. Sem chave, o Navi usa fallback; a aplicação não deve expor a chave ao navegador.

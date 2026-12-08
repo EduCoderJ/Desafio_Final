@@ -8,7 +8,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test test/*.test.cjs",
-    "retention": "node scripts/retention.cjs"
+    "retention": "node scripts/retention.cjs",
+    "bncc:sync": "node ../scripts/sync-bncc.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

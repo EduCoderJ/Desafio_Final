@@ -6,7 +6,7 @@ flowchart TD
     F[Responsável — Família] -->|cookie familiar| N
     N --> P[(PostgreSQL)]
     N -->|contexto pedagógico + token interno| A[FastAPI / Navi]
-    A -->|se configurado| G[Gemini]
+    A -->|se configurado| G[Groq preferencial / Gemini alternativo]
     N -->|evento minimizado| W[n8n opcional]
     N -->|link de uso único| M[Serviço de e-mail configurado]
 ```
@@ -33,6 +33,6 @@ A sessão expira em sete dias. O resultado é recuperado pela API e não depende
 
 ## Falhas e limites
 
-Falhas no FastAPI, Gemini ou n8n não desfazem o progresso confirmado. A dica possui fallback de referência. O diagnóstico depende do FastAPI. O evento n8n é enviado uma vez, com timeout; não há outbox ou fila persistente.
+Falhas no FastAPI, Groq/Gemini ou n8n não desfazem o progresso confirmado. A dica possui fallback de referência. O diagnóstico depende do FastAPI. O evento n8n é enviado uma vez, com timeout; não há outbox ou fila persistente.
 
 O PostgreSQL é obrigatório para contas e aprendizagem. O limitador de requisições é por processo/instância; em múltiplas réplicas ele precisa ser compartilhado. E-mail, hospedagem e provedores externos devem ser configurados e homologados pela instituição.

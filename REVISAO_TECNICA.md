@@ -7,7 +7,7 @@ Estado atual desta revisão: consulte docs/STATUS-DA-ENTREGA.md e README.md. O t
 - A rota `GET /api/atividades` deixa de enviar `respostaCorreta` e `feedbackAcerto` antes da tentativa do estudante.
 - A rota de resposta passa a devolver `respostaCorreta` somente depois do envio, para que a interface revele a alternativa correta após a resposta.
 - O jogo da memória registra a conclusão de um par sem depender de enviar a chave da resposta ao navegador.
-- O serviço Python/IA deixou de ser dependência de inicialização do backend no Docker Compose. PostgreSQL continua obrigatório para cadastro, autenticação e persistência.
+- Em execução local, o Node mantém fallback quando o FastAPI não responde. No Docker Compose desta correção, o backend aguarda o healthcheck do PostgreSQL e do FastAPI antes de iniciar o serviço HTTP.
 
 ## Estado confirmado pela inspeção do ZIP
 - 20 questões válidas, sem IDs duplicados: 5 por combinação de Matemática/Geografia nos anos 2 e 5.
@@ -28,3 +28,20 @@ Estado atual desta revisão: consulte docs/STATUS-DA-ENTREGA.md e README.md. O t
 
 ## Observação de segurança
 A validação do modo memória é uma regra de protótipo baseada no cliente. Para produção, a conclusão de pares deve ser validada por uma sessão de jogo emitida pelo servidor, com nonce/estado de sessão e limite de pontuação, para impedir chamadas forjadas ao endpoint.
+
+
+## Correções desta revisão — Navi, BNCC e diagnóstico PostgreSQL
+
+- Groq GPT-OSS: a chamada agora define `include_reasoning=False`, `stream=False` e `reasoning_effort=low`; valida `choices`, `message.content` e `finish_reason`; conteúdo vazio não é sucesso.
+- Metadados de provedor: `provedor`, `modelo` e `ia_usada` correspondem ao provedor que efetivamente gerou texto, inclusive quando Gemini atua como alternativa.
+- Navi: Node encaminha ano numérico (`students.grade`), componente, contexto da atividade e até quatro referências curriculares recuperadas. Nenhum dado pessoal é encaminhado.
+- BNCC: busca por código e texto, filtros por ano/componente, cache local gerado com `npm run bncc:sync`, fallback local explicitamente identificado como não verificado e bloqueio determinístico de códigos não presentes nas referências verificadas.
+- PostgreSQL: diagnóstico de inicialização identifica etapa e código sem imprimir a URL nem senha; `.env.example` e `scripts/setup-postgres-local.ps1` agora existem.
+- Frontend: nesta rodada de correção, os 28 arquivos em `frontend/` foram comparados por SHA-256 com o ZIP recebido; nenhum arquivo foi alterado.
+
+## Verificações executadas nesta revisão
+
+- `npm run typecheck`: aprovado.
+- `npm test`: 10 testes aprovados, 1 teste de integração PostgreSQL ignorado por ausência de `TEST_DATABASE_URL`.
+- `python -m unittest -v` em `ia-python/`: 16 testes aprovados, incluindo bloqueio de códigos BNCC não recuperados ou oriundos somente de contexto interno.
+- Chamada real à Groq e aplicação real do schema PostgreSQL: não executadas neste ambiente, pois as credenciais e o serviço PostgreSQL do usuário não foram incluídos no ZIP.

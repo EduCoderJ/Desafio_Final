@@ -6,8 +6,11 @@ services:
     env_file: .env
     environment:
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      BNCC_API_URL: ${BNCC_API_URL:-https://api.bncc.dev/v1}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
     expose:
       - "8000"
     healthcheck:
@@ -25,6 +28,7 @@ services:
       PORT: 3000
       AI_SERVICE_URL: http://ia-python:8000
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      BNCC_API_URL: ${BNCC_API_URL:-https://api.bncc.dev/v1}
       N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN:-}
       DATABASE_URL: postgres://gie:${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD em .env}@postgres:5432/gieducation
@@ -33,6 +37,8 @@ services:
       - "3000:3000"
     depends_on:
       postgres:
+        condition: service_healthy
+      ia-python:
         condition: service_healthy
 
   postgres:

@@ -9,6 +9,7 @@
     "start": "npm --prefix backend-node start",
     "typecheck": "npm --prefix backend-node run typecheck",
     "test": "npm --prefix backend-node test",
-    "retention": "node backend-node/scripts/retention.cjs"
+    "retention": "node backend-node/scripts/retention.cjs",
+    "bncc:sync": "npm --prefix backend-node run bncc:sync"
   }
 }

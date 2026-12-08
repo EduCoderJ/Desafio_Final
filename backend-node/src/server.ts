@@ -9,11 +9,30 @@ import { HttpError, curriculum, experiences, fail, selectActivities } from './le
 import { installLearning } from './sessions';
 import { authUser, installSecurity, setSession } from './security';
 import { installAccounts, profile, profileColumns } from './accounts';
+import { buscarReferenciasBncc } from './curriculum';
 
-dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
+// Em desenvolvimento local, o .env da raiz prevalece sobre variáveis antigas do Windows.
+// Em teste e produção, as variáveis injetadas pelo ambiente continuam tendo prioridade.
+const envFile = path.join(PROJECT_ROOT, '.env');
+const envLoad = dotenv.config({
+  path: envFile,
+  override: process.env.NODE_ENV !== 'test' && process.env.NODE_ENV !== 'production'
+});
+if (envLoad.error && process.env.NODE_ENV !== 'production') {
+  console.warn(`Arquivo .env não carregado em ${envFile}. Confira se ele existe na raiz do projeto.`);
+}
 export const app = express();
-export const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL,
-  connectionTimeoutMillis: 5000, ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: true } : undefined }) : null;
+const configuredDatabaseUrl = process.env.DATABASE_URL?.trim() || '';
+let databaseUrlInvalid = false;
+if (configuredDatabaseUrl) {
+  try {
+    const parsed = new URL(configuredDatabaseUrl);
+    databaseUrlInvalid = !['postgres:', 'postgresql:'].includes(parsed.protocol) || !parsed.hostname || parsed.pathname.length < 2;
+  } catch { databaseUrlInvalid = true; }
+}
+const databaseSsl = (process.env.DATABASE_SSL || '').toLowerCase();
+export const pool = configuredDatabaseUrl && !databaseUrlInvalid ? new Pool({ connectionString: configuredDatabaseUrl,
+  connectionTimeoutMillis: 5000, ssl: ['true', 'require'].includes(databaseSsl) ? { rejectUnauthorized: databaseSsl === 'true' } : undefined }) : null;
 const secret = process.env.JWT_SECRET || '';
 const rawAiUrl = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000';
 const aiUrl = (rawAiUrl.includes('://') ? rawAiUrl : `http://${rawAiUrl}`).replace(/\/+$/, '');
@@ -37,10 +56,12 @@ const studentProfile = async (id: string) => {
   return q.rows[0];
 };
 async function postAi(endpoint: string, payload: unknown) {
-  const response = await fetch(`${aiUrl}${endpoint}`, { method: 'POST', signal: AbortSignal.timeout(18000),
+  const response = await fetch(`${aiUrl}${endpoint}`, { method: 'POST', signal: AbortSignal.timeout(26000),
     headers: { 'Content-Type': 'application/json', 'X-Service-Token': process.env.AI_SERVICE_TOKEN || '' }, body: JSON.stringify(payload) });
-  if (!response.ok) throw new Error('Serviço IA indisponível.');
-  return await response.json() as Record<string, unknown>;
+  if (!response.ok) throw new Error(`AI_SERVICE_HTTP_${response.status}`);
+  const body = await response.json() as Record<string, unknown>;
+  if (!body || typeof body !== 'object') throw new Error('AI_SERVICE_INVALID_RESPONSE');
+  return body;
 }
 app.get('/api/saude', async (_req, res) => {
   let bancoAtivo = false, iaServiceAtivo = false;
@@ -107,6 +128,34 @@ app.get('/api/familia/me', route(async (req, res) => {
   const count = await pool!.query('SELECT COUNT(*)::int AS total FROM activity_attempts WHERE student_id=$1', [r.id]);
   return res.json({ aluno: profile(r), tentativas: count.rows[0].total });
 }, 'parent'));
+app.post('/api/ia/navi', route(async (req, res) => {
+  const message = String(req.body?.mensagem || '').trim();
+  if (!message || message.length > 500) fail(400, 'Escreva uma mensagem de até 500 caracteres.');
+  const activityId = String(req.body?.atividadeId || '');
+  const activity = activityId ? atividades.find(a => a.id === activityId) : undefined;
+  if (activityId && !activity) fail(400, 'Atividade não encontrada.');
+  const student = await pool!.query('SELECT grade,school_year FROM students WHERE id=$1', [authUser(req)!.sub]);
+  const attempts = await pool!.query('SELECT topic_title,subject,correct FROM activity_attempts WHERE student_id=$1 ORDER BY attempted_at DESC LIMIT 5', [authUser(req)!.sub]);
+  const grade = Number(student.rows[0]?.grade) || undefined;
+  const subject = activity?.materia || attempts.rows[0]?.subject || 'Geral';
+  const curricular = await buscarReferenciasBncc({ query: message, grade, subject, activity });
+  const context = {
+    ano: grade,
+    serie: student.rows[0]?.school_year || '',
+    disciplina: subject,
+    atividade: activity?.titulo || 'Painel de estudos',
+    habilidade_bncc: activity?.habilidadeBncc || '',
+    contexto_bncc: activity?.contextoBncc || '',
+    pistas: attempts.rows.map((a: any) => `${a.topic_title}: ${a.correct ? 'acerto' : 'revisar'}`).join('; '),
+    referencias_bncc: curricular.referencias,
+    bncc_fonte_status: curricular.fonteStatus,
+  };
+  try { return res.json(await postAi('/ia/navi', { mensagem: message, contexto: context })); }
+  catch (error: any) {
+    console.warn('Navi indisponível; resposta segura de contingência.', error?.name || 'erro');
+    return res.json({ resposta: 'Vamos por partes! Não consegui acessar o tutor agora. Posso ajudar você a revisar o conteúdo da atividade; tente novamente em instantes.', ia_usada: false, provedor: 'fallback' });
+  }
+}));
 app.post('/api/ia/dica', route(async (req, res) => {
   const activity = atividades.find(a => a.id === req.body?.atividadeId);
   if (!activity) fail(400, 'Informe uma questão cadastrada para receber uma dica.');
@@ -135,8 +184,85 @@ app.use((error: any, _req: Request, res: Response, _next: NextFunction) => {
   if (status === 500) console.error('Falha interna na API:', error.code || error.name || 'erro');
   return res.status(status).json({ erro: error instanceof HttpError ? error.message : status === 400 ? 'JSON inválido.' : status === 413 ? 'Solicitação muito grande.' : 'Não foi possível concluir a solicitação. Tente novamente.' });
 });
+type DatabaseStartupFailure = Error & { code?: string; startupStage?: string };
+
+function databaseDiagnosis(code: string, stage: string): string {
+  const known: Record<string, string> = {
+    DATABASE_URL_AUSENTE: 'DATABASE_URL não foi carregada. Crie o .env na raiz e configure a conexão.',
+    DATABASE_URL_INVALIDA: 'DATABASE_URL está malformada. Confira protocolo, host, porta, banco e codificação dos caracteres reservados da senha.',
+    '28P01': 'O PostgreSQL recusou a autenticação. Confira o usuário e a senha configurados localmente.',
+    '3D000': 'O banco indicado em DATABASE_URL não existe. Crie o banco antes de aplicar o schema.',
+    ECONNREFUSED: 'O PostgreSQL recusou a conexão. Verifique se o serviço está iniciado e se host/porta estão corretos.',
+    ENOTFOUND: 'O host PostgreSQL não foi localizado. Confira o hostname em DATABASE_URL (em Docker, normalmente postgres).',
+    ETIMEDOUT: 'A conexão com o PostgreSQL excedeu o tempo limite. Verifique rede, firewall, host e porta.',
+    '42P01': 'Uma tabela obrigatória não existe. Aplique database/schema.sql no banco correto.',
+    '42703': 'Uma coluna obrigatória não existe. O schema está desatualizado em relação ao código.',
+    '42501': 'O usuário do PostgreSQL não possui permissões suficientes para consultar o schema.',
+  };
+  return known[code] || `Falha na etapa "${stage}". Confira o estado do PostgreSQL, a conexão e a compatibilidade do schema.`;
+}
+
+async function verificarBancoAntesDeIniciar() {
+  if (databaseUrlInvalid) {
+    const error = new Error('DATABASE_URL inválida') as DatabaseStartupFailure;
+    error.code = 'DATABASE_URL_INVALIDA';
+    error.startupStage = 'configuracao';
+    throw error;
+  }
+  if (!configuredDatabaseUrl || !pool) {
+    const error = new Error('DATABASE_URL ausente') as DatabaseStartupFailure;
+    error.code = 'DATABASE_URL_AUSENTE';
+    error.startupStage = 'configuracao';
+    throw error;
+  }
+  let stage = 'conexao';
+  try {
+    const connection = await pool.query('SELECT current_database() AS database, current_user AS username');
+    const checks: Array<[string, string]> = [
+      ['tabela students', 'SELECT id,display_name,email,password_hash,grade,school_year,auth_version FROM students LIMIT 0'],
+      ['tabela activity_attempts', 'SELECT id,student_id,activity_id,correct FROM activity_attempts LIMIT 0'],
+      ['tabela learning_sessions', 'SELECT id,student_id,state FROM learning_sessions LIMIT 0'],
+      ['tabela student_mastery', 'SELECT student_id,activity_id FROM student_mastery LIMIT 0'],
+      ['tabela account_tokens', 'SELECT token_hash,student_id,purpose FROM account_tokens LIMIT 0'],
+      ['tabela security_events', 'SELECT id,student_id,event FROM security_events LIMIT 0'],
+    ];
+    for (const [label, query] of checks) {
+      stage = label;
+      await pool.query(query);
+    }
+    return connection.rows[0] as { database: string; username: string };
+  } catch (cause: any) {
+    const error = new Error('Falha na inicialização do PostgreSQL') as DatabaseStartupFailure;
+    error.code = String(cause?.code || 'ERRO_SEM_CODIGO');
+    error.startupStage = stage;
+    throw error;
+  }
+}
+
+
 if (require.main === module) {
-  const server = app.listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log(`GIEducation na porta ${process.env.PORT || 3000} — ${atividades.length} questões carregadas.`));
-  const shutdown = () => server.close(() => { void pool?.end().finally(() => process.exit(0)); if (!pool) process.exit(0); });
-  process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
+  void (async () => {
+    try {
+      const db = await verificarBancoAntesDeIniciar();
+      const port = Number(process.env.PORT || 3000);
+      const server = app.listen(port, '0.0.0.0', () => {
+        console.log(`PostgreSQL conectado: ${db.database} (usuário ${db.username}).`);
+        console.log(`GIEducation na porta ${port} — ${atividades.length} questões carregadas.`);
+      });
+      const shutdown = () => server.close(() => {
+        void pool!.end().finally(() => process.exit(0));
+      });
+      process.on('SIGTERM', shutdown);
+      process.on('SIGINT', shutdown);
+    } catch (error: any) {
+      // Nunca registrar a mensagem bruta do driver: ela pode conter dados da conexão.
+      const code = String(error?.code || 'ERRO_SEM_CODIGO');
+      const stage = String(error?.startupStage || 'inicializacao');
+      console.error(`GIEducation não iniciou. PostgreSQL: etapa=${stage}; codigo=${code}.`);
+      console.error(databaseDiagnosis(code, stage));
+      console.error('Confira DATABASE_URL no .env da raiz e aplique database/schema.sql. Não compartilhe a senha.');
+      await pool?.end().catch(() => undefined);
+      process.exitCode = 1;
+    }
+  })();
 }

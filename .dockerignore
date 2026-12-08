@@ -1,9 +1,14 @@
-.git
+# Nunca envie segredos ou dependências locais ao contexto de build.
 .env
-.venv
-**/.venv
+.env.*
+!.env.example
+.git
+**/.git
 **/node_modules
+**/.venv
+**/venv
 **/__pycache__
-**/dist
-n8n_data
-database/prototype-state.json
+**/*.py[cod]
+backend-node/dist
+.pytest_cache
+.coverage

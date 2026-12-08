@@ -22,7 +22,7 @@
     if (session.cards.length) renderMemory(); else renderQuestion();
   }
   function renderQuestion() {
-    question = session.question; selected = ''; window.speechSynthesis?.cancel();
+    question = session.question; window.GIE_NAVI_ACTIVITY_ID = question.id; selected = ''; window.speechSynthesis?.cancel();
     const index = session.attempts.length;
     drawScene(session.current.wrongAnswers.length > 0);
     const mode = { 'escape-cientifico': 'Sala', 'museu-historia': 'Exposição' }[session.config.gameId] || 'Desafio';
